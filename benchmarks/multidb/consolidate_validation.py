@@ -115,6 +115,33 @@ def collect_tigrfam():
     return {"status": "completed", "results": results}
 
 
+def collect_annotation_consistency():
+    records = []
+    for threshold in THRESHOLDS:
+        for method in METHODS:
+            metrics = read_json(
+                ROOT / "swissprot_candidate" / method / str(threshold) /
+                "metrics_annotations.json"
+            )
+            if metrics is None:
+                status = "not_applicable" if method == "cd-hit" and threshold == 0.3 else "pending"
+                records.append({"method": method, "threshold": threshold, "status": status})
+                continue
+            records.append({
+                "method": method,
+                "threshold": threshold,
+                "status": "completed",
+                "pfam_exact": metrics["pfam_exact"],
+                "pfam_jaccard": metrics["pfam_jaccard"],
+                "go_all": metrics["go_all_jaccard"],
+                "go_experimental": metrics["go_experimental_jaccard"],
+                "excluded_empty_experimental": metrics[
+                    "excluded_empty_experimental_comparisons"
+                ],
+            })
+    return records
+
+
 def format_number(value):
     return "—" if value is None else f"{value:.4f}"
 
@@ -183,6 +210,35 @@ def main():
             lines.extend([f"### {name}", ""])
             lines.extend(render_generic_table(records, prefix == "threshold"))
             lines.append("")
+
+    annotation_records = collect_annotation_consistency()
+    summary["categories"]["Annotation consistency"] = {
+        "Swiss-Prot representative-to-member": annotation_records
+    }
+    lines.extend([
+        "## Annotation consistency", "",
+        "Scores are means of per-cluster representative-to-member means. "
+        "Experimental GO excludes empty-empty comparisons.", "",
+        "| Threshold | Method | Pfam exact | Pfam Jaccard | GO all | GO experimental | Experimental pairs |",
+        "|---:|---|---:|---:|---:|---:|---:|",
+    ])
+    for record in annotation_records:
+        if record["status"] != "completed":
+            continue
+        lines.append(
+            f"| {record['threshold']} | {record['method']} | "
+            f"{format_number(record['pfam_exact']['mean_of_cluster_means'])} | "
+            f"{format_number(record['pfam_jaccard']['mean_of_cluster_means'])} | "
+            f"{format_number(record['go_all']['mean_of_cluster_means'])} | "
+            f"{format_number(record['go_experimental']['mean_of_cluster_means'])} | "
+            f"{record['go_experimental']['num_comparisons']} |"
+        )
+    for record in annotation_records:
+        if record["status"] == "pending":
+            summary["pending"].append(
+                f"Annotation consistency {record['method']} {record['threshold']}"
+            )
+    lines.append("")
 
     lines.extend(["## Completion", ""])
     if summary["pending"]:
