@@ -38,6 +38,10 @@ Pairs with identity below this threshold are excluded from the similarity graph.
 
 Default: ``0.9``
 
+For protein alignment clustering at 90% identity and above, ClustKIT uses shorter
+2-mer sketches and at least 32 single-position LSH tables to preserve near-duplicate
+candidate recall. Search and database indexing retain their separate LSH defaults.
+
 |
 
 Clustering mode

@@ -13,7 +13,7 @@ from clustkit.kmer_index import (
     compute_freq_threshold,
 )
 from clustkit.lsh import lsh_candidates
-from clustkit.utils import auto_lsh_params, logger, timer
+from clustkit.utils import auto_clustering_lsh_params, logger, timer
 
 
 def _pack_upper_triangle(pairs: np.ndarray, num_sequences: int) -> np.ndarray:
@@ -215,7 +215,7 @@ def clustering_candidates(
     spaced_max_query_length: int = 2048,
 ) -> np.ndarray:
     """Generate clustering candidates using LSH or an LSH+k-mer hybrid."""
-    lsh_params = auto_lsh_params(threshold, sensitivity, k=k_lsh)
+    lsh_params = auto_clustering_lsh_params(threshold, sensitivity, k=k_lsh)
     logger.info(
         f"  LSH params: {lsh_params['num_tables']} tables, "
         f"{lsh_params['num_bands']} bands/table"

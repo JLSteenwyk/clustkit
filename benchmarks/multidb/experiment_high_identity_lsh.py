@@ -63,7 +63,7 @@ def main():
     }, indent=2, default=str) + "\n")
 
     original = utils.auto_lsh_params
-    original_candidates = candidates.auto_lsh_params
+    original_candidates = candidates.auto_clustering_lsh_params
 
     def experimental_params(threshold, method_sensitivity, k=5):
         params = original(threshold, method_sensitivity, k=k)
@@ -73,7 +73,7 @@ def main():
         return params
 
     utils.auto_lsh_params = experimental_params
-    candidates.auto_lsh_params = experimental_params
+    candidates.auto_clustering_lsh_params = experimental_params
     try:
         run_pipeline(config)
     finally:

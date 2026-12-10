@@ -107,8 +107,12 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             }
 
     command, assignments_path = command_for(
-        method, input_path, run_dir, threshold, threads, borderline
+        method, input_path.resolve(), run_dir.resolve(), threshold, threads, borderline
     )
+    repository_root = Path(__file__).parents[2].resolve()
+    clustkit_source = Path(os.environ.get(
+        "CLUSTKIT_BENCHMARK_SOURCE", str(repository_root)
+    )).resolve()
     metadata = {
         "method": method,
         "suite": suite,
@@ -117,6 +121,7 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
         "truth": str(truth_path),
         "label_columns": list(label_columns),
         "command": command,
+        "clustkit_source": str(clustkit_source) if method == "clustkit" else None,
         "borderline_refinement": borderline if method == "clustkit" else None,
         "multidomain": multidomain,
         "annotation_consistency": annotation_consistency,
@@ -127,12 +132,12 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
     write_json(metadata_path, metadata)
     started = time.perf_counter()
     environment = os.environ.copy()
-    environment["PYTHONPATH"] = str(Path(__file__).parents[2])
+    environment["PYTHONPATH"] = str(clustkit_source)
     completed = subprocess.run(
         command,
         text=True,
         capture_output=True,
-        cwd=Path(__file__).parents[2],
+        cwd=clustkit_source if method == "clustkit" else repository_root,
         env=environment,
     )
     elapsed = time.perf_counter() - started

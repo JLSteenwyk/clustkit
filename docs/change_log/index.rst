@@ -11,6 +11,7 @@ Change log
 - Initial release
 - Six-phase pipeline: MinHash sketching, LSH, banded Smith-Waterman alignment, graph construction, Leiden community detection, representative selection
 - Optional local-to-global borderline refinement across identity thresholds
+- Threshold-aware clustering k-mers and high-identity candidate generation with 2-mers and single-position LSH tables
 - Threshold-aware automatic clustering with Leiden, connected components, or greedy available explicitly
 - Clustering mode presets: balanced, accurate, fast
 - GPU-accelerated Smith-Waterman alignment via CuPy (optional)

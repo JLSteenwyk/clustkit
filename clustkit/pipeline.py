@@ -82,8 +82,8 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
 
     # Phase 2: Candidates (use simple LSH for cascade rounds)
     from clustkit.lsh import lsh_candidates
-    from clustkit.utils import auto_lsh_params
-    lsh_params = auto_lsh_params(threshold, sensitivity, k=k_lsh)
+    from clustkit.utils import auto_clustering_lsh_params
+    lsh_params = auto_clustering_lsh_params(threshold, sensitivity, k=k_lsh)
     candidate_pairs = lsh_candidates(
         sketches, num_tables=lsh_params["num_tables"],
         num_bands=lsh_params["num_bands"], device=device,
