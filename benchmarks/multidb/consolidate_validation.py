@@ -281,6 +281,24 @@ def main():
                     lines.append(f"- {cell}: ClustKIT lower than {method}.")
         lines.append("")
 
+    tigrfam_high = read_json(ROOT / "tigrfam_high_paired.json")
+    summary["tigrfam_high_identity"] = tigrfam_high
+    if tigrfam_high:
+        lines.extend([
+            "### TIGRFAM 40-family 0.9 AMI", "",
+            "| Rank | Baseline | ClustKIT | Comparison | Delta | Paired 95% CI |",
+            "|---|---:|---:|---|---:|---|",
+        ])
+        for rank, values in tigrfam_high.items():
+            for method, comparison in values["comparisons"].items():
+                lines.append(
+                    f"| {rank} | {format_number(values['baseline_mean'])} | "
+                    f"{format_number(values['candidate_mean'])} | ClustKIT − {method} | "
+                    f"{format_number(comparison['delta'])} | "
+                    f"[{comparison['ci95'][0]:.4f}, {comparison['ci95'][1]:.4f}] |"
+                )
+        lines.append("")
+
     summary["promotion_audit"] = promotion
     lines.extend(["## Candidate promotion audit", ""])
     if promotion is None:
