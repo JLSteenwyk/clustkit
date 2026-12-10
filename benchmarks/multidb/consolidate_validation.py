@@ -258,6 +258,14 @@ def main():
             lines.append(
                 f"| {method} | {format_number(values['mean_macro_f1_across_six_cells'])} |"
             )
+        lines.extend(["", "Differences with paired 95% intervals excluding zero:", ""])
+        for cell, values in competitor_summary["cells"].items():
+            for method, comparison in values["comparisons"].items():
+                ci = comparison["paired_family_bootstrap"]["ci95"]
+                if ci[0] > 0:
+                    lines.append(f"- {cell}: ClustKIT higher than {method}.")
+                elif ci[1] < 0:
+                    lines.append(f"- {cell}: ClustKIT lower than {method}.")
         lines.append("")
 
     summary["promotion_audit"] = promotion
