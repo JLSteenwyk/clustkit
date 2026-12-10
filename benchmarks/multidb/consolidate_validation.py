@@ -93,26 +93,37 @@ def collect_tigrfam():
     if candidate is None:
         return {"status": "pending"}
     results = {}
-    for key, result in candidate["results"].items():
-        if result["status"] != "completed":
-            results[key] = {"status": result["status"]}
-            continue
-        method, threshold = key.split("/")
-        record = {"status": "completed", "num_families": result["num_families"]}
-        for label in ("tax_class", "tax_family", "tax_genus"):
-            record[label] = {
-                metric: result["metrics"][label][metric]
-                for metric in ("family_ami", "family_nmi", "family_macro_f1")
-            }
-        if method == "clustkit" and baseline:
-            baseline_result = baseline["results"].get(key)
-            if baseline_result and baseline_result["status"] == "completed":
-                record["baseline"] = {
-                    label: baseline_result["metrics"][label]["family_ami"]["mean"]
-                    for label in ("tax_class", "tax_family", "tax_genus")
+    complete = True
+    for method in METHODS:
+        for threshold in THRESHOLDS:
+            key = f"{method}/{threshold}"
+            result = candidate["results"].get(key)
+            if result is None:
+                results[key] = {"status": "pending"}
+                complete = False
+                continue
+            if result["status"] == "not_applicable":
+                results[key] = {"status": "not_applicable"}
+                continue
+            if result["status"] != "completed" or result.get("num_families") != 40:
+                results[key] = {"status": "pending"}
+                complete = False
+                continue
+            record = {"status": "completed", "num_families": 40}
+            for label in ("tax_class", "tax_family", "tax_genus"):
+                record[label] = {
+                    metric: result["metrics"][label][metric]
+                    for metric in ("family_ami", "family_nmi", "family_macro_f1")
                 }
-        results[key] = record
-    return {"status": "completed", "results": results}
+            if method == "clustkit" and baseline:
+                baseline_result = baseline["results"].get(key)
+                if baseline_result and baseline_result["status"] == "completed":
+                    record["baseline"] = {
+                        label: baseline_result["metrics"][label]["family_ami"]["mean"]
+                        for label in ("tax_class", "tax_family", "tax_genus")
+                    }
+            results[key] = record
+    return {"status": "completed" if complete else "pending", "results": results}
 
 
 def collect_annotation_consistency():
