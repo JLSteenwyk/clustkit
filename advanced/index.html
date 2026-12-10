@@ -52,6 +52,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#clustering-mode">Clustering mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#clustering-method">Clustering method</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#alignment-method">Alignment method</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#borderline-refinement">Borderline refinement</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#threads">Threads</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#gpu-acceleration">GPU acceleration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#lsh-sensitivity">LSH sensitivity</a></li>
@@ -97,7 +98,7 @@
 <hr class="docutils" />
 <p>ClustKIT clusters protein sequences through a six-phase pipeline: MinHash sketching,
 LSH candidate generation, banded Smith-Waterman alignment, similarity graph construction,
-Leiden community detection, and representative selection. Many aspects of this pipeline
+graph partitioning, and representative selection. Many aspects of this pipeline
 can be tuned via command-line options.</p>
 <div class="line-block">
 <div class="line"><br /></div>
@@ -148,14 +149,19 @@ configure sketch size, LSH sensitivity, and other internal parameters.</p>
 <h2>Clustering method<a class="headerlink" href="#clustering-method" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">--cluster-method</span></code> option selects how the similarity graph is partitioned into clusters.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">leiden</span></code> – Leiden community detection (default). Optimizes a global modularity objective.
+<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – Threshold-aware partitioning (default): Leiden below 50% and at 90%+ identity;
+connected components from 50% up to (but excluding) 90% identity.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">leiden</span></code> – Leiden community detection. Optimizes a global modularity objective.
 Produces well-connected clusters, especially at low identity thresholds.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">connected</span></code> – Connected components. Every pair of sequences above threshold in the same
 component becomes one cluster. Fast but may merge distinct families.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">greedy</span></code> – Greedy centroid-based clustering. Processes sequences by descending degree;
 each unassigned high-degree node claims its unassigned neighbors.</p></li>
 </ul>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leiden community detection (default, recommended)</span>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Automatic threshold-aware partitioning (default)</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--cluster-method<span class="w"> </span>auto
+
+<span class="c1"># Explicit Leiden community detection</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--cluster-method<span class="w"> </span>leiden
 
 <span class="c1"># Connected components</span>
@@ -165,7 +171,7 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.7<span class="w"> </span>--cluster-method<span class="w"> </span>greedy
 </pre></div>
 </div>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">leiden</span></code></p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">auto</span></code></p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>
@@ -186,6 +192,18 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">align</span></code></p>
+</section>
+<section id="borderline-refinement">
+<h2>Borderline refinement<a class="headerlink" href="#borderline-refinement" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code> enables a two-stage similarity check across identity thresholds.
+It admits local Smith-Waterman pairs down to 90% of the requested threshold, then
+recomputes borderline hits with global Needleman-Wunsch identity before accepting them.
+This recovers terminal-trimmed homologs while rejecting short local matches without
+global support.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--borderline-refinement
+</pre></div>
+</div>
+<p>Default: off.</p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>

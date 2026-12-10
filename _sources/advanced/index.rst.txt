@@ -8,7 +8,7 @@ Advanced usage
 
 ClustKIT clusters protein sequences through a six-phase pipeline: MinHash sketching,
 LSH candidate generation, banded Smith-Waterman alignment, similarity graph construction,
-Leiden community detection, and representative selection. Many aspects of this pipeline
+graph partitioning, and representative selection. Many aspects of this pipeline
 can be tuned via command-line options.
 
 |
@@ -63,7 +63,9 @@ Clustering method
 
 The ``--cluster-method`` option selects how the similarity graph is partitioned into clusters.
 
-- ``leiden`` -- Leiden community detection (default). Optimizes a global modularity objective.
+- ``auto`` -- Threshold-aware partitioning (default): Leiden below 50% and at 90%+ identity;
+  connected components from 50% up to (but excluding) 90% identity.
+- ``leiden`` -- Leiden community detection. Optimizes a global modularity objective.
   Produces well-connected clusters, especially at low identity thresholds.
 - ``connected`` -- Connected components. Every pair of sequences above threshold in the same
   component becomes one cluster. Fast but may merge distinct families.
@@ -72,7 +74,10 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
 
 .. code-block:: shell
 
-	# Leiden community detection (default, recommended)
+	# Automatic threshold-aware partitioning (default)
+	clustkit -i proteins.fasta -o output/ -t 0.5 --cluster-method auto
+
+	# Explicit Leiden community detection
 	clustkit -i proteins.fasta -o output/ -t 0.5 --cluster-method leiden
 
 	# Connected components
@@ -81,7 +86,7 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
 	# Greedy centroid-based
 	clustkit -i proteins.fasta -o output/ -t 0.7 --cluster-method greedy
 
-Default: ``leiden``
+Default: ``auto``
 
 |
 
@@ -103,6 +108,21 @@ The ``--alignment`` option controls how pairwise similarity is computed.
 	clustkit -i proteins.fasta -o output/ -t 0.7 --alignment kmer
 
 Default: ``align``
+
+Borderline refinement
+---------------------
+
+``--borderline-refinement`` enables a two-stage similarity check across identity thresholds.
+It admits local Smith-Waterman pairs down to 90% of the requested threshold, then
+recomputes borderline hits with global Needleman-Wunsch identity before accepting them.
+This recovers terminal-trimmed homologs while rejecting short local matches without
+global support.
+
+.. code-block:: shell
+
+	clustkit -i proteins.fasta -o output/ -t 0.5 --borderline-refinement
+
+Default: off.
 
 |
 

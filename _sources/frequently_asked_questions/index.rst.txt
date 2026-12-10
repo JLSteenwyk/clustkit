@@ -23,11 +23,12 @@ objective. This produces well-connected clusters regardless of input order.
 
 **When should I use Leiden vs. connected components vs. greedy?**
 
-Leiden (default) is recommended for low-to-medium identity thresholds (t <= 0.5) where it
-significantly outperforms greedy methods. At high identity thresholds (t >= 0.7), all three
-methods perform comparably. Connected components is the fastest but may merge distinct
-families through transitive connections. Greedy is familiar if you are transitioning from
-CD-HIT.
+Automatic partitioning (default) uses Leiden below 50% identity and connected components
+in the 50% to below-90% range, where empirical family benchmarks show better recall without losing
+precision. Leiden remains available for low-to-medium identity thresholds where it
+outperforms greedy methods. Connected components may merge distinct families through
+transitive connections, especially below 50% identity. Greedy is familiar if you are
+transitioning from CD-HIT.
 
 |
 
