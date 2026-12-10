@@ -1,0 +1,201 @@
+"""Consolidate validation outputs into a machine-readable summary and report."""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent / "final_validation"
+METHODS = ("clustkit", "cd-hit", "linclust", "mmseqs2")
+THRESHOLDS = (0.3, 0.5, 0.7, 0.9)
+GENERIC_SUITES = {
+    "Biological family recovery": {
+        "Pfam G": ("pfam_final_g", "metrics_family.json"),
+        "Pfam H": ("pfam_final_h", "metrics_family.json"),
+        "SCOPe family": ("scope", "metrics_family.json"),
+        "SCOPe superfamily": ("scope", "metrics_superfamily.json"),
+        "TIGRFAM": (None, None),
+    },
+    "Multi-domain architecture recovery": {
+        "SCOP multi-domain": ("multidomain", "metrics_multidomain.json"),
+    },
+    "Full-length architecture recovery": {
+        "Swiss-Prot Pfam architecture": ("swissprot", "metrics_pfam_architecture.json"),
+    },
+    "Threshold fidelity": {
+        "Exhaustive alignment reference": ("threshold", "metrics_threshold.json"),
+    },
+}
+
+
+def read_json(path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def metric_values(metrics, threshold_kind=False):
+    if threshold_kind:
+        return {
+            "precision": metrics["within_cluster_precision"],
+            "recall": metrics["eligible_pair_recall"],
+            "f1": metrics["threshold_f1"],
+            "macro_f1": None,
+            "ari": None,
+        }
+    return {
+        "precision": metrics["pairwise_precision"],
+        "recall": metrics["pairwise_recall"],
+        "f1": metrics["pairwise_f1"],
+        "macro_f1": metrics["family_macro_f1"],
+        "ari": metrics["family_ari"],
+    }
+
+
+def collect_suite(prefix, filename):
+    records = []
+    for threshold in THRESHOLDS:
+        for method in METHODS:
+            path = ROOT / f"{prefix}_candidate" / method / str(threshold) / filename
+            metrics = read_json(path)
+            if metrics is None:
+                if method == "cd-hit" and threshold == 0.3:
+                    status = "not_applicable"
+                else:
+                    status = "pending"
+                records.append({
+                    "method": method, "threshold": threshold, "status": status
+                })
+                continue
+            record = {
+                "method": method,
+                "threshold": threshold,
+                "status": "completed",
+                "num_sequences": metrics["num_sequences"],
+                "num_clusters": metrics["num_clusters"],
+                **metric_values(metrics, prefix == "threshold"),
+            }
+            if method == "clustkit":
+                baseline = read_json(
+                    ROOT / f"{prefix}_baseline" / method / str(threshold) / filename
+                )
+                if baseline:
+                    baseline_values = metric_values(baseline, prefix == "threshold")
+                    record["baseline"] = baseline_values
+                    record["candidate_minus_baseline"] = {
+                        key: record[key] - value
+                        for key, value in baseline_values.items()
+                        if value is not None
+                    }
+            records.append(record)
+    return records
+
+
+def collect_tigrfam():
+    candidate = read_json(ROOT / "tigrfam_candidate" / "summary.json")
+    baseline = read_json(ROOT / "tigrfam_baseline" / "summary.json")
+    if candidate is None:
+        return {"status": "pending"}
+    results = {}
+    for key, result in candidate["results"].items():
+        if result["status"] != "completed":
+            results[key] = {"status": result["status"]}
+            continue
+        method, threshold = key.split("/")
+        record = {"status": "completed", "num_families": result["num_families"]}
+        for label in ("tax_class", "tax_family", "tax_genus"):
+            record[label] = {
+                metric: result["metrics"][label][metric]
+                for metric in ("family_ami", "family_nmi", "family_macro_f1")
+            }
+        if method == "clustkit" and baseline:
+            baseline_result = baseline["results"].get(key)
+            if baseline_result and baseline_result["status"] == "completed":
+                record["baseline"] = {
+                    label: baseline_result["metrics"][label]["family_ami"]["mean"]
+                    for label in ("tax_class", "tax_family", "tax_genus")
+                }
+        results[key] = record
+    return {"status": "completed", "results": results}
+
+
+def format_number(value):
+    return "—" if value is None else f"{value:.4f}"
+
+
+def render_generic_table(records, threshold_kind=False):
+    lines = [
+        "| Threshold | Method | Precision | Recall | F1 | Macro F1 | ARI | Δ macro F1 |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for record in records:
+        if record["status"] != "completed":
+            continue
+        delta = record.get("candidate_minus_baseline", {}).get("macro_f1")
+        lines.append(
+            f"| {record['threshold']} | {record['method']} | "
+            f"{format_number(record['precision'])} | {format_number(record['recall'])} | "
+            f"{format_number(record['f1'])} | {format_number(record['macro_f1'])} | "
+            f"{format_number(record['ari'])} | {format_number(delta)} |"
+        )
+    return lines
+
+
+def main():
+    summary = {"categories": {}, "pending": []}
+    lines = [
+        "# ClustKIT multi-database accuracy report",
+        "",
+        "All comparisons use identical input sequences and complete-assignment validation.",
+        "Scores are limited to the documented datasets and configurations; they are not a universal ranking.",
+        "",
+    ]
+    for category, suites in GENERIC_SUITES.items():
+        lines.extend([f"## {category}", ""])
+        summary["categories"][category] = {}
+        for name, (prefix, filename) in suites.items():
+            if prefix is None:
+                tigrfam = collect_tigrfam()
+                summary["categories"][category][name] = tigrfam
+                lines.extend([f"### {name}", ""])
+                if tigrfam["status"] == "pending":
+                    lines.extend(["Pending.", ""])
+                    summary["pending"].append(name)
+                else:
+                    lines.extend([
+                        "| Threshold | Method | Rank | AMI | NMI | Macro F1 |",
+                        "|---:|---|---|---:|---:|---:|",
+                    ])
+                    for key, result in tigrfam["results"].items():
+                        if result["status"] != "completed":
+                            continue
+                        method, threshold = key.split("/")
+                        for rank in ("tax_class", "tax_family", "tax_genus"):
+                            lines.append(
+                                f"| {threshold} | {method} | {rank} | "
+                                f"{format_number(result[rank]['family_ami']['mean'])} | "
+                                f"{format_number(result[rank]['family_nmi']['mean'])} | "
+                                f"{format_number(result[rank]['family_macro_f1']['mean'])} |"
+                            )
+                    lines.append("")
+                continue
+            records = collect_suite(prefix, filename)
+            summary["categories"][category][name] = records
+            pending = [r for r in records if r["status"] == "pending"]
+            if pending:
+                summary["pending"].extend(f"{name} {r['method']} {r['threshold']}" for r in pending)
+            lines.extend([f"### {name}", ""])
+            lines.extend(render_generic_table(records, prefix == "threshold"))
+            lines.append("")
+
+    lines.extend(["## Completion", ""])
+    if summary["pending"]:
+        lines.append(f"Pending cells: {len(summary['pending'])}.")
+        lines.extend(f"- {item}" for item in summary["pending"])
+    else:
+        lines.append("All configured cells are complete or explicitly N/A.")
+    lines.append("")
+    summary["complete"] = not summary["pending"]
+    (ROOT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (ROOT / "report.md").write_text("\n".join(lines))
+    print(json.dumps({"complete": summary["complete"], "pending_cells": len(summary["pending"])}))
+
+
+if __name__ == "__main__":
+    main()
