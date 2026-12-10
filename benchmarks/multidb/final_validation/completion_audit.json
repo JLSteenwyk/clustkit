@@ -1,0 +1,23 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": true,
+  "tigrfam_worst_macro_f1_delta": -0.00021443711778205282,
+  "tigrfam_regression_guardrail_pass": true,
+  "tests_passed": 135,
+  "git_diff_check_passed": true,
+  "tigrfam_macro_f1_deltas": {
+    "clustkit/0.3:tax_class": 1.4001360117282813e-05,
+    "clustkit/0.3:tax_family": -0.00021443711778205282,
+    "clustkit/0.3:tax_genus": -0.0001546906153860484,
+    "clustkit/0.5:tax_class": 0.0,
+    "clustkit/0.5:tax_family": 0.0,
+    "clustkit/0.5:tax_genus": 0.0,
+    "clustkit/0.7:tax_class": 0.0,
+    "clustkit/0.7:tax_family": 0.0,
+    "clustkit/0.7:tax_genus": 0.0,
+    "clustkit/0.9:tax_class": 0.05140420989452701,
+    "clustkit/0.9:tax_family": 0.08386090671946726,
+    "clustkit/0.9:tax_genus": 0.08506762717863317
+  }
+}
