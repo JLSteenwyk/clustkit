@@ -96,6 +96,16 @@ def auto_kmer_for_lsh(threshold: float, mode: str, user_k: int) -> int:
             return min(user_k, 3)
 
 
+def auto_kmer_for_clustering(threshold: float, mode: str, user_k: int) -> int:
+    """Choose clustering-specific k-mer sizes validated on empirical families."""
+    if mode == "protein":
+        if threshold <= 0.3:
+            return min(user_k, 2)
+        if threshold < 0.7:
+            return min(user_k, 3)
+    return auto_kmer_for_lsh(threshold, mode, user_k)
+
+
 def auto_lsh_params(threshold: float, sensitivity: str, k: int = 5) -> dict:
     """Choose LSH parameters (num_tables, num_bands) based on threshold and sensitivity.
 

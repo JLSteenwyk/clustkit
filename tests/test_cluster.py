@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from clustkit.cluster import cluster_connected_components, cluster_greedy, cluster_sequences, _leiden_clustering
+from clustkit.cluster import cluster_connected_components, cluster_greedy, cluster_sequences, _leiden_clustering, resolve_cluster_method
 from clustkit.graph import build_similarity_graph
 
 
@@ -88,6 +88,26 @@ class TestClusterDispatch:
         graph = sparse.csr_matrix((3, 3), dtype=np.float32)
         labels = cluster_sequences(graph, method="leiden")
         assert len(labels) == 3
+    def test_auto_method_is_threshold_aware(self):
+        assert resolve_cluster_method("auto", 0.3) == "leiden"
+        assert resolve_cluster_method("auto", 0.5) == "connected"
+        assert resolve_cluster_method("auto", 0.7) == "connected"
+        assert resolve_cluster_method("auto", 0.9) == "leiden"
+        assert resolve_cluster_method("leiden", 0.5) == "leiden"
+
+    def test_leiden_resolution_is_forwarded(self, monkeypatch):
+        graph = sparse.csr_matrix((3, 3), dtype=np.float32)
+        expected = np.array([0, 1, 2], dtype=np.int32)
+        observed = {}
+
+        def fake_leiden(graph, resolution=1.0):
+            observed["resolution"] = resolution
+            return expected
+
+        monkeypatch.setattr("clustkit.cluster._leiden_clustering", fake_leiden)
+        labels = cluster_sequences(graph, method="leiden", resolution=0.5)
+        assert observed["resolution"] == 0.5
+        np.testing.assert_array_equal(labels, expected)
 
 
 class TestLeidenClustering:

@@ -18,9 +18,9 @@ from clustkit.candidates import clustering_candidates
 from clustkit.sketch import compute_sketches
 from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
 from clustkit.graph import build_similarity_graph, prune_bridge_edges
-from clustkit.cluster import cluster_sequences
+from clustkit.cluster import cluster_sequences, resolve_cluster_method
 from clustkit.representatives import select_representatives
-from clustkit.utils import auto_kmer_for_lsh, gpu_available, logger, timer
+from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
 
 
 DEFAULT_CASCADE_THRESHOLDS = [0.9, 0.7, 0.5, 0.3]
@@ -70,7 +70,7 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
 
     # Phase 1: Sketch
     if alignment_mode == "align":
-        k_lsh = auto_kmer_for_lsh(threshold, mode, k)
+        k_lsh = auto_kmer_for_clustering(threshold, mode, k)
     else:
         k_lsh = k
 
@@ -106,10 +106,13 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
         use_c_ext = config.get("use_c_ext", True)
         filtered_pairs, similarities = compute_pairwise_alignment(
             candidate_pairs, dataset.encoded_sequences, dataset.lengths,
-            threshold, band_width=band_width, device=device, mode=mode,
-            sketches=sketches, flat_sequences=dataset.flat_sequences,
+            threshold * config.get("alignment_threshold_scale", 1.0),
+            band_width=band_width, device=device, mode=mode,
+            sketches=sketches if config.get("use_jaccard_prefilter", True) else None,
+            flat_sequences=dataset.flat_sequences,
             offsets=dataset.offsets, use_sw=True, use_c_sw=use_c_ext,
             n_threads=n_threads,
+            refine_global_margin=config.get("refine_global_margin", 0.0),
         )
 
     logger.info(f"    {len(filtered_pairs)} pairs above threshold {threshold}")
@@ -118,7 +121,12 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
     graph = build_similarity_graph(n, filtered_pairs, similarities)
 
     # Phase 5: Cluster
-    labels = cluster_sequences(graph, method=cluster_method, lengths=dataset.lengths)
+    labels = cluster_sequences(
+        graph,
+        method=cluster_method,
+        lengths=dataset.lengths,
+        resolution=config.get("leiden_resolution", 1.0),
+    )
     num_clusters = len(np.unique(labels))
     logger.info(f"    {num_clusters} clusters")
 
@@ -180,7 +188,7 @@ def run_cascaded_pipeline(config: dict):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     threshold = config["threshold"]
-    cluster_method = config["cluster_method"]
+    cluster_method = resolve_cluster_method(config["cluster_method"], threshold)
     rep_method = config["representative"]
     output_format = config["format"]
     mode = config["mode"]
@@ -314,7 +322,10 @@ def _cluster_single_block(dataset, block_indices, config, threshold, block_id, n
 
     for r_idx, r_thresh in enumerate(schedule):
         is_final = (r_idx == len(schedule) - 1)
-        method = config.get("cluster_method", "leiden") if is_final else "greedy"
+        method = (
+            resolve_cluster_method(config.get("cluster_method", "leiden"), r_thresh)
+            if is_final else "greedy"
+        )
 
         labels_r, reps_r = _run_single_round(
             current_ds, config, r_thresh, method,
@@ -329,7 +340,9 @@ def _cluster_single_block(dataset, block_indices, config, threshold, block_id, n
             if reduction < 0.05:
                 labels_f, reps_f = _run_single_round(
                     current_ds, config, threshold,
-                    config.get("cluster_method", "leiden"),
+                    resolve_cluster_method(
+                        config.get("cluster_method", "leiden"), threshold
+                    ),
                     round_label=f"Block {block_id+1}/{num_blocks} final t={threshold}",
                 )
                 chain.append((labels_f, reps_f, current_orig_idx.copy()))
@@ -398,7 +411,7 @@ def run_block_cascaded_pipeline(config: dict):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     threshold = config["threshold"]
-    cluster_method = config["cluster_method"]
+    cluster_method = resolve_cluster_method(config["cluster_method"], threshold)
     rep_method = config["representative"]
     output_format = config["format"]
     mode = config["mode"]
@@ -536,12 +549,15 @@ def run_pipeline(config: dict):
     k = config["kmer_size"]
     sketch_size = config["sketch_size"]
     sensitivity = config["sensitivity"]
-    cluster_method = config["cluster_method"]
+    cluster_method = resolve_cluster_method(config["cluster_method"], threshold)
     rep_method = config["representative"]
     output_format = config["format"]
     alignment_mode = config.get("alignment", "align")
     device = config.get("device", "cpu")
-    candidate_strategy = config.get("candidate_strategy", "lsh")
+    candidate_strategy = config.get(
+        "candidate_strategy",
+        "hybrid" if alignment_mode == "align" and 0.5 <= threshold < 0.9 else "lsh",
+    )
     augment_min_candidates = config.get("augment_min_candidates", 64)
     augment_max_sequences = config.get("augment_max_sequences", 4096)
     augment_max_cands_per_query = config.get("augment_max_cands_per_query", 256)
@@ -597,7 +613,7 @@ def run_pipeline(config: dict):
     # Smaller k gives higher k-mer Jaccard, making LSH more sensitive.
     # In kmer mode, k must match between sketch and pairwise stages.
     if alignment_mode == "align":
-        k_lsh = auto_kmer_for_lsh(threshold, mode, k)
+        k_lsh = auto_kmer_for_clustering(threshold, mode, k)
     else:
         k_lsh = k
 
@@ -676,11 +692,11 @@ def run_pipeline(config: dict):
                 candidate_pairs,
                 dataset.encoded_sequences,
                 dataset.lengths,
-                threshold,
+                threshold * config.get("alignment_threshold_scale", 1.0),
                 band_width=band_width,
                 device=device,
                 mode=mode,
-                sketches=sketches,
+                sketches=sketches if config.get("use_jaccard_prefilter", True) else None,
                 flat_sequences=dataset.flat_sequences,
                 offsets=dataset.offsets,
                 use_sw=True,
@@ -707,7 +723,10 @@ def run_pipeline(config: dict):
     # --- Phase 5: Clustering ---
     with timer("Phase 5: Clustering"):
         labels = cluster_sequences(
-            graph, method=cluster_method, lengths=dataset.lengths
+            graph,
+            method=cluster_method,
+            lengths=dataset.lengths,
+            resolution=config.get("leiden_resolution", 1.0),
         )
 
     num_clusters = len(np.unique(labels))

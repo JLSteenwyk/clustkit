@@ -56,6 +56,11 @@ def main(
         "--clustering-mode",
         help="Threshold-aware clustering mode: 'balanced', 'accurate', or 'fast'.",
     ),
+    borderline_refinement: bool = typer.Option(
+        False,
+        "--borderline-refinement",
+        help="Recover borderline pairs and confirm them with global alignment.",
+    ),
     sketch_size: Optional[int] = typer.Option(
         None,
         "--sketch-size",
@@ -73,9 +78,9 @@ def main(
         help="LSH sensitivity: 'low', 'medium', or 'high'. Overrides --clustering-mode.",
     ),
     cluster_method: str = typer.Option(
-        "leiden",
+        "auto",
         "--cluster-method",
-        help="Clustering method: 'leiden' (default), 'connected', or 'greedy'.",
+        help="Clustering method: 'auto' (default), 'leiden', 'connected', or 'greedy'.",
     ),
     representative: str = typer.Option(
         "longest",
@@ -136,6 +141,8 @@ def main(
         "clustering_mode": clustering_mode,
         "mode": "protein",
         "alignment": alignment,
+        "alignment_threshold_scale": 0.9 if borderline_refinement else 1.0,
+        "refine_global_margin": 0.1 if borderline_refinement else 0.0,
         "sketch_size": sketch_size,
         "kmer_size": kmer_size,
         "sensitivity": sensitivity,

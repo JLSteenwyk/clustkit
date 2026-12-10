@@ -1,6 +1,7 @@
 """CLI helper tests."""
 
 from clustkit.clustering_mode import resolve_clustering_mode
+from clustkit.utils import auto_kmer_for_clustering, auto_kmer_for_lsh
 
 
 def test_balanced_mode_defaults():
@@ -23,6 +24,14 @@ def test_fast_mode_defaults():
     sketch_size, sensitivity = resolve_clustering_mode("fast", 0.5, None, None)
     assert sketch_size == 128
     assert sensitivity == "low"
+
+
+def test_clustering_kmer_is_threshold_aware_without_changing_search():
+    assert auto_kmer_for_clustering(0.3, "protein", 5) == 2
+    assert auto_kmer_for_clustering(0.5, "protein", 5) == 3
+    assert auto_kmer_for_clustering(0.7, "protein", 5) == 5
+    assert auto_kmer_for_lsh(0.3, "protein", 5) == 3
+    assert auto_kmer_for_lsh(0.5, "protein", 5) == 4
 
 
 def test_explicit_values_override_mode_defaults():

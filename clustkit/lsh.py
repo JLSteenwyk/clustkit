@@ -3,7 +3,8 @@
 Uses Numba JIT for hashing and pair extraction on CPU.
 Uses CuPy vectorized operations on GPU.
 
-Deduplication via sort-based approach on packed int64 pairs instead of Python sets.
+Deduplication uses a dense pair bitmap for small datasets and a sort-based
+approach on packed int64 pairs for larger ones.
 """
 
 import numpy as np
@@ -46,6 +47,25 @@ def _hash_all_tables(sketches, all_band_indices, all_seeds, num_tables):
             result[ti, i] = _hash_band_numba(sketches[i], band_indices, seed)
 
     return result
+
+
+@njit(cache=True)
+def _mark_pairs_from_sorted(order, sorted_ids, n, max_bucket, seen):
+    """Mark candidate pairs directly in a dense packed-pair bitmap."""
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and sorted_ids[j] == sorted_ids[i]:
+            j += 1
+        end = min(j, i + max_bucket)
+        for a in range(i, end):
+            for b in range(a + 1, end):
+                x = int64(order[a])
+                y = int64(order[b])
+                if x > y:
+                    x, y = y, x
+                seen[x * int64(n) + y] = True
+        i = j
 
 
 @njit(cache=True)
@@ -146,29 +166,37 @@ def _lsh_candidates_cpu(
     # Batch hash all sequences across all tables (parallel over tables)
     all_bucket_ids = _hash_all_tables(sketches, all_band_indices, all_seeds, num_tables)
 
-    # Extract pairs table by table (argsort + Numba pair extraction)
+    # A dense bitmap avoids materializing and sorting many duplicate pairs.
+    # Fall back to sort-based deduplication when the bitmap would exceed 64 MB.
+    dense_seen = (
+        np.zeros(n * n, dtype=np.bool_)
+        if n * n <= 64_000_000
+        else None
+    )
     all_packed = []
     for t in range(num_tables):
         bucket_ids = all_bucket_ids[t]
         order = np.argsort(bucket_ids)
         sorted_ids = bucket_ids[order]
 
-        packed = _extract_pairs_from_sorted(order, sorted_ids, n, 1000)
-        if len(packed) > 0:
-            all_packed.append(packed)
+        if dense_seen is not None:
+            _mark_pairs_from_sorted(order, sorted_ids, n, 1000, dense_seen)
+        else:
+            packed = _extract_pairs_from_sorted(order, sorted_ids, n, 1000)
+            if len(packed) > 0:
+                all_packed.append(packed)
 
-    if not all_packed:
-        return np.empty((0, 2), dtype=np.int32)
-
-    # Concatenate, sort, deduplicate
-    all_packed = np.concatenate(all_packed)
-    all_packed.sort()
-
-    # Unique via consecutive-diff mask
-    mask = np.empty(len(all_packed), dtype=np.bool_)
-    mask[0] = True
-    mask[1:] = all_packed[1:] != all_packed[:-1]
-    unique_packed = all_packed[mask]
+    if dense_seen is not None:
+        unique_packed = np.flatnonzero(dense_seen)
+    else:
+        if not all_packed:
+            return np.empty((0, 2), dtype=np.int32)
+        all_packed = np.concatenate(all_packed)
+        all_packed.sort()
+        mask = np.empty(len(all_packed), dtype=np.bool_)
+        mask[0] = True
+        mask[1:] = all_packed[1:] != all_packed[:-1]
+        unique_packed = all_packed[mask]
 
     # Unpack to (i, j) pairs
     pairs = np.empty((len(unique_packed), 2), dtype=np.int32)

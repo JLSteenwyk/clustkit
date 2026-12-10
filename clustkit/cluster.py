@@ -98,10 +98,20 @@ def cluster_greedy(
     return labels
 
 
+def resolve_cluster_method(method: str, threshold: float) -> str:
+    """Resolve automatic graph partitioning for an identity threshold."""
+    if method != "auto":
+        return method
+    if 0.5 <= threshold < 0.9:
+        return "connected"
+    return "leiden"
+
+
 def cluster_sequences(
     graph: sparse.csr_matrix,
     method: str = "connected",
     lengths: np.ndarray | None = None,
+    resolution: float = 1.0,
 ) -> np.ndarray:
     """Dispatch to the requested clustering method.
 
@@ -109,6 +119,7 @@ def cluster_sequences(
         graph: (N, N) sparse CSR similarity graph.
         method: "connected", "greedy", or "leiden".
         lengths: Sequence lengths (required for greedy method).
+        resolution: Leiden resolution parameter (ignored by other methods).
 
     Returns:
         (N,) int32 array of cluster labels.
@@ -120,6 +131,6 @@ def cluster_sequences(
             raise ValueError("Greedy clustering requires sequence lengths.")
         return cluster_greedy(graph, lengths)
     elif method == "leiden":
-        return _leiden_clustering(graph)
+        return _leiden_clustering(graph, resolution=resolution)
     else:
         raise ValueError(f"Unknown clustering method: {method}")

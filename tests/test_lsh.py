@@ -1,5 +1,7 @@
 """Tests for Phase 2: LSH candidate generation."""
 
+from itertools import combinations
+
 import numpy as np
 import pytest
 
@@ -41,6 +43,12 @@ class TestLSHCandidates:
         # Convert to set of tuples — should have no duplicates
         pair_set = set(tuple(p) for p in pairs)
         assert len(pair_set) == len(pairs)
+
+    def test_dense_dedup_returns_sorted_unique_pairs(self):
+        sketches = np.tile(np.arange(16, dtype=np.uint64), (6, 1))
+        pairs = lsh_candidates(sketches, num_tables=16, num_bands=2)
+        expected = np.array(list(combinations(range(6), 2)), dtype=np.int32)
+        np.testing.assert_array_equal(pairs, expected)
 
     def test_integration_with_sketches(self, synthetic_fasta_path):
         dataset = read_sequences(synthetic_fasta_path, "protein")

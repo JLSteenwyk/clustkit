@@ -40,7 +40,7 @@ ClustKIT is a bioinformatics tool for protein sequence clustering. It combines M
 - **Accurate at low identity**: Smith-Waterman alignment with BLOSUM62 scoring and Leiden graph partitioning produce well-connected clusters, especially at thresholds below 50%
 - **Fast**: Multi-stage filtering (LSH + Jaccard pre-filter + length-ratio filter) eliminates >98% of candidate pairs before alignment
 - **Scalable**: C/OpenMP alignment kernel with configurable thread count; optional GPU acceleration via CuPy
-- **Flexible clustering**: Leiden community detection (default), connected components, or greedy
+- **Flexible clustering**: Threshold-aware automatic partitioning, Leiden community detection, connected components, or greedy
 
 ## Installation
 
@@ -107,8 +107,9 @@ clustkit   Cluster sequences by identity threshold
 | `-t, --threshold` | Identity threshold (0.0-1.0) | 0.9 |
 | `--threads` | Number of CPU threads | 1 |
 | `--device` | `cpu`, `auto`, or GPU device ID (e.g., `0`) | `cpu` |
-| `--cluster-method` | `leiden` (default), `connected`, or `greedy` | `leiden` |
+| `--cluster-method` | `auto` (default), `leiden`, `connected`, or `greedy` | `auto` |
 | `--alignment` | `align` (SW, accurate) or `kmer` (fast) | `align` |
+| `--borderline-refinement` | Recover and globally confirm borderline alignment pairs | off |
 | `--clustering-mode` | Presets: `balanced`, `accurate`, or `fast` | `balanced` |
 | `--sensitivity` | LSH sensitivity: `low`, `medium`, `high` | per mode |
 | `--sketch-size` | MinHash sketch size | 128 |
