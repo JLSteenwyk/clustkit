@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 from collections import Counter, defaultdict
+from pathlib import Path
 
 from evaluation import (
     evaluate_partition,
@@ -121,18 +122,17 @@ def evaluate(path, clusters, method):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--method", required=True)
-    parser.add_argument("--truth", required=True)
-    parser.add_argument("--clusters", required=True)
-    parser.add_argument("--output", required=True)
+    parser.add_argument("--truth", type=Path, required=True)
+    parser.add_argument("--clusters", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--suite", default="scope_multidomain")
     parser.add_argument("--threshold", type=float)
     args = parser.parse_args()
     metrics = evaluate(args.truth, args.clusters, args.method)
     metrics["suite"] = args.suite
     metrics["threshold"] = args.threshold
-    with open(args.output, "w") as handle:
-        json.dump(metrics, handle, indent=2)
-        handle.write("\n")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(metrics, indent=2) + "\n")
     print(json.dumps({
         key: value for key, value in metrics.items()
         if key not in ("family_pairwise", "domain_family_recall")

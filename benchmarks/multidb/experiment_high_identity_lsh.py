@@ -12,13 +12,16 @@ from clustkit import candidates, utils
 from clustkit.clustering_mode import resolve_clustering_mode
 from clustkit.pipeline import run_pipeline
 from evaluate_threshold_fidelity import evaluate_threshold
+from evaluation import evaluate_partition, read_assignments, read_truth
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--truth", type=Path)
+    parser.add_argument("--label-column", default="family")
     parser.add_argument("--threshold", type=float, default=0.9)
     parser.add_argument("--kmer-size", type=int, default=2)
     parser.add_argument("--num-tables", type=int, default=32)
@@ -27,6 +30,8 @@ def main():
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--ledger", type=Path, required=True)
     args = parser.parse_args()
+    if args.reference is None and args.truth is None:
+        parser.error("--reference or --truth is required")
 
     sketch_size, sensitivity = resolve_clustering_mode("balanced", args.threshold)
     config = {
@@ -75,18 +80,29 @@ def main():
         utils.auto_lsh_params = original
         candidates.auto_lsh_params = original_candidates
 
-    metrics = evaluate_threshold(
-        args.reference, "clustkit", args.output / "clusters.tsv",
-        args.threshold, args.min_coverage,
-    )
-    (args.output / "metrics_threshold.json").write_text(
+    if args.reference is not None:
+        metrics = evaluate_threshold(
+            args.reference, "clustkit", args.output / "clusters.tsv",
+            args.threshold, args.min_coverage,
+        )
+        metrics_name = "metrics_threshold.json"
+    else:
+        truth = read_truth(args.truth, args.label_column)
+        predicted = read_assignments("clustkit", args.output / "clusters.tsv")
+        metrics = evaluate_partition(
+            truth, predicted, "clustkit", args.label_column
+        )
+        metrics["threshold"] = args.threshold
+        metrics_name = f"metrics_{args.label_column}.json"
+    (args.output / metrics_name).write_text(
         json.dumps(metrics, indent=2) + "\n"
     )
     entry = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "experiment": experiment,
         "input": str(args.input),
-        "reference": str(args.reference),
+        "reference": str(args.reference) if args.reference else None,
+        "truth": str(args.truth) if args.truth else None,
         "threshold": args.threshold,
         "metrics": metrics,
         "decision": "pending_replication",
