@@ -143,7 +143,11 @@ def collect_annotation_consistency():
 
 
 def format_number(value):
-    return "—" if value is None else f"{value:.4f}"
+    if value is None:
+        return "—"
+    if value and abs(value) < 0.0001:
+        return f"{value:.2e}"
+    return f"{value:.4f}"
 
 
 def render_generic_table(records, threshold_kind=False):
