@@ -240,6 +240,42 @@ def main():
             )
     lines.append("")
 
+    promotion = read_json(ROOT / "high_identity_promotion_audit.json")
+    summary["promotion_audit"] = promotion
+    lines.extend(["## Candidate promotion audit", ""])
+    if promotion is None:
+        lines.extend(["Pending.", ""])
+    else:
+        lines.extend([
+            f"- Mean family-F1 delta: {promotion['mean_family_f1_delta']:.6f}",
+            f"- Family-bootstrap 95% CI: [{promotion['family_bootstrap_ci95'][0]:.6f}, {promotion['family_bootstrap_ci95'][1]:.6f}]",
+            f"- Mean pairwise-precision delta: {promotion['mean_pairwise_precision_delta']:.6f}",
+            f"- Worst cell macro-F1 delta: {promotion['worst_cell_macro_f1_delta']:.6f}",
+            f"- Promotion guardrails passed: {promotion['promotion_pass']}",
+            "",
+        ])
+
+    lines.extend([
+        "## Dataset scope and limitations", "",
+        "| Dataset | Validation size | Selection and caveat |",
+        "|---|---:|---|",
+        "| Pfam G | 2,429 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
+        "| Pfam H | 1,776 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
+        "| SCOPe/ASTRAL | 13,265 domains | Stable 2.08 ASTRAL <95% SEQRES subset; disjoint superfamilies; at most 200 per family |",
+        "| TIGRFAM | 80,000 sequences | 40 hash-selected families, 2,000 per family; taxonomy is a proxy within homologous families |",
+        "| Multi-domain | 1,800 constructs | 90 architectures and 20 replicates; controlled two-domain concatenations |",
+        "| Swiss-Prot | 4,811 proteins | 757 complete Pfam architectures; at most 20 per architecture |",
+        "| Threshold fidelity | 180 sequences | 60 empirical backbones plus controlled 92%/85% substitution variants; 16,110 exhaustive pairs |",
+        "",
+        "CD-HIT 0.3 is N/A. Equal nominal thresholds do not guarantee identical identity or linkage semantics. "
+        "Coverage sensitivity uses 80% symmetric coverage for CD-HIT and MMseqs2/Linclust; ClustKIT retains its native local-SW acceptance rule. "
+        "Family labels at high identity describe biological granularity, not threshold correctness; threshold-fidelity results are reported separately.",
+        "",
+        "The frozen baseline and candidate source manifests, exact commands, assignment checksums, and tool versions are preserved in the run directories. "
+        "Results support claims only for these empirical and controlled datasets, not a universal accuracy ranking.",
+        "",
+    ])
+
     lines.extend(["## Completion", ""])
     if summary["pending"]:
         lines.append(f"Pending cells: {len(summary['pending'])}.")
