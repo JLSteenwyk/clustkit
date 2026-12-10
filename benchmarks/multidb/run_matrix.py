@@ -35,7 +35,7 @@ def cdhit_word_length(threshold):
     return None
 
 
-def command_for(method, input_path, output, threshold, threads, borderline):
+def command_for(method, input_path, output, threshold, threads, borderline, coverage=None):
     if method == "clustkit":
         command = [
             sys.executable, "-c", CLUSTKIT_ENTRYPOINT,
@@ -53,6 +53,8 @@ def command_for(method, input_path, output, threshold, threads, borderline):
             "-c", str(threshold), "-n", str(cdhit_word_length(threshold)),
             "-T", str(threads), "-M", "0", "-d", "0",
         ]
+        if coverage is not None:
+            command.extend(["-aS", str(coverage), "-aL", str(coverage)])
         return command, output / "result.clstr"
     if method in ("linclust", "mmseqs2"):
         workflow = "easy-linclust" if method == "linclust" else "easy-cluster"
@@ -61,6 +63,8 @@ def command_for(method, input_path, output, threshold, threads, borderline):
             "mmseqs", workflow, str(input_path), str(prefix), str(output / "tmp"),
             "--min-seq-id", str(threshold), "--threads", str(threads),
         ]
+        if coverage is not None:
+            command.extend(["--cov-mode", "0", "-c", str(coverage)])
         return command, output / "result_cluster.tsv"
     raise ValueError(f"Unsupported method: {method}")
 
@@ -71,7 +75,7 @@ def write_json(path, value):
 
 def run_one(method, input_path, truth_path, output, suite, threshold, label_columns,
             threads, borderline, force, multidomain, annotation_consistency,
-            threshold_reference, min_coverage):
+            threshold_reference, min_coverage, coverage=None):
     run_dir = output / method / str(threshold)
     run_dir.mkdir(parents=True, exist_ok=True)
     metadata_path = run_dir / "run.json"
@@ -107,7 +111,8 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             }
 
     command, assignments_path = command_for(
-        method, input_path.resolve(), run_dir.resolve(), threshold, threads, borderline
+        method, input_path.resolve(), run_dir.resolve(), threshold, threads, borderline,
+        coverage,
     )
     repository_root = Path(__file__).parents[2].resolve()
     clustkit_source = Path(os.environ.get(
@@ -127,6 +132,11 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
         "annotation_consistency": annotation_consistency,
         "threshold_reference": str(threshold_reference) if threshold_reference else None,
         "min_coverage": min_coverage,
+        "competitor_coverage": coverage,
+        "clustkit_coverage_semantics": (
+            "native local-SW matches/shorter-sequence identity; no explicit symmetric coverage option"
+            if method == "clustkit" else None
+        ),
         "status": "running",
     }
     write_json(metadata_path, metadata)
@@ -253,6 +263,7 @@ def main():
     parser.add_argument("--annotation-consistency", action="store_true")
     parser.add_argument("--threshold-reference", type=Path)
     parser.add_argument("--min-coverage", type=float, default=0.8)
+    parser.add_argument("--coverage", type=float)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -267,7 +278,7 @@ def main():
                     threshold, args.label_columns, args.threads,
                     args.borderline_refinement, args.force, args.multidomain,
                     args.annotation_consistency, args.threshold_reference,
-                    args.min_coverage,
+                    args.min_coverage, args.coverage,
                 )
                 results.append(result)
                 print(json.dumps(result), flush=True)
@@ -292,6 +303,7 @@ def main():
             str(args.threshold_reference) if args.threshold_reference else None
         ),
         "min_coverage": args.min_coverage,
+        "competitor_coverage": args.coverage,
         "thresholds": args.thresholds,
         "tool_versions": tool_versions(),
         "results": collect_existing_results(args.output, args.input, args.truth),

@@ -69,3 +69,14 @@ def test_partial_run_discovery_preserves_existing_results(tmp_path):
         ("clustkit", 0.3),
         ("mmseqs2", 0.9),
     ]
+
+
+def test_competitor_coverage_options_are_explicit(tmp_path):
+    cdhit, _ = runner.command_for(
+        "cd-hit", Path("input.fa"), tmp_path, 0.7, 8, False, coverage=0.8
+    )
+    mmseqs, _ = runner.command_for(
+        "mmseqs2", Path("input.fa"), tmp_path, 0.7, 8, False, coverage=0.8
+    )
+    assert cdhit[-4:] == ["-aS", "0.8", "-aL", "0.8"]
+    assert mmseqs[-4:] == ["--cov-mode", "0", "-c", "0.8"]
