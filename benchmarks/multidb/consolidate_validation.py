@@ -245,6 +245,21 @@ def main():
     lines.append("")
 
     promotion = read_json(ROOT / "high_identity_promotion_audit.json")
+    competitor_summary = read_json(ROOT / "high_identity_competitor_summary.json")
+    summary["high_identity_competitors"] = competitor_summary
+    if competitor_summary:
+        lines.extend([
+            "## High-identity competitor summary", "",
+            "Mean macro F1 across six heterogeneous cells is descriptive; per-cell tables and paired intervals govern interpretation.", "",
+            "| Method | Mean macro F1 across six cells |",
+            "|---|---:|",
+        ])
+        for method, values in competitor_summary["cross_dataset"].items():
+            lines.append(
+                f"| {method} | {format_number(values['mean_macro_f1_across_six_cells'])} |"
+            )
+        lines.append("")
+
     summary["promotion_audit"] = promotion
     lines.extend(["## Candidate promotion audit", ""])
     if promotion is None:
