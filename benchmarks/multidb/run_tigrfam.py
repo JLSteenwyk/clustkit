@@ -60,6 +60,7 @@ def main():
     parser.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS)
     parser.add_argument("--thresholds", nargs="+", type=float, default=[0.3, 0.5, 0.7, 0.9])
     parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--coverage", type=float)
     parser.add_argument("--borderline-refinement", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--seed", type=int, default=411)
@@ -84,7 +85,7 @@ def main():
                         args.output / family_dir.name,
                         f"tigrfam_{args.split}/{family_dir.name}", threshold,
                         LABEL_COLUMNS, args.threads, args.borderline_refinement,
-                        args.force, False, False, None, 0.8,
+                        args.force, False, False, None, 0.8, args.coverage,
                     )
                     print(json.dumps({"family": family_dir.name, **result}), flush=True)
                 except Exception as exc:
@@ -128,6 +129,7 @@ def main():
         "families": [path.name for path in family_dirs],
         "methods": args.methods,
         "thresholds": args.thresholds,
+        "competitor_coverage": args.coverage,
         "failures": failures,
         "results": aggregated,
     })
