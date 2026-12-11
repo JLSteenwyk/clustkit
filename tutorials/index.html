@@ -163,7 +163,7 @@ speedup over 8 CPU threads, and dual GPUs provide ~2.7x speedup.</p>
 <h2>Tutorial 4: Comparing clustering methods<a class="headerlink" href="#tutorial-4-comparing-clustering-methods" title="Link to this heading"></a></h2>
 <p>ClustKIT supports three clustering methods. This tutorial compares them on the
 same input.</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leiden community detection (default)</span>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leiden community detection (default below 50% and at 90%+)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results_leiden/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>--cluster-method<span class="w"> </span>leiden<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
 
@@ -178,12 +178,15 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </div>
 <p><strong>When to use each method:</strong></p>
 <ul class="simple">
-<li><p><strong>Leiden</strong> (default): Best for low-to-medium identity thresholds (t &lt;= 0.5).
-Optimizes a global modularity objective and avoids the chain-extension artifacts
-of greedy methods.</p></li>
+<li><p><strong>Leiden</strong> (default below 50% and at 90% and above): Best for low identity
+thresholds. Optimizes a global modularity objective and avoids the chain-extension
+artifacts of greedy methods.</p></li>
+<li><p><strong>Refined connected components</strong> (default from 50% to below 90%): every pair above
+threshold shares a cluster, except that components of more than 100 members made of
+groups much tighter than the threshold are split along those groups.</p></li>
 <li><p><strong>Connected components</strong>: Useful when every pair above threshold should be in
-the same cluster. Fast, but may merge distinct families through transitive
-connections.</p></li>
+the same cluster without exception. Fast, but may merge distinct families through
+transitive connections.</p></li>
 <li><p><strong>Greedy</strong>: Familiar centroid-based approach similar to CD-HIT. Works well at
 high identity thresholds (t &gt;= 0.7) where clusters are dense.</p></li>
 </ul>

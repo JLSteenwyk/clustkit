@@ -23,9 +23,12 @@ objective. This produces well-connected clusters regardless of input order.
 
 **When should I use Leiden vs. connected components vs. greedy?**
 
-Automatic partitioning (default) uses Leiden below 50% identity and connected components
-in the 50% to below-90% range, where empirical family benchmarks show better recall without losing
-precision. Leiden remains available for low-to-medium identity thresholds where it
+Automatic partitioning (default) uses Leiden below 50% identity and at 90% and above, and
+refined connected components in the 50% to below-90% range, where empirical family benchmarks
+show better recall without losing precision. Refinement splits a component of more than 100
+members only when it is made of groups much tighter than the requested threshold (for example
+one family of close orthologs across many genera), which keeps curated families whole while
+giving taxonomy-consistent clusters for redundant data. Leiden remains available for low-to-medium identity thresholds where it
 outperforms greedy methods. Connected components may merge distinct families through
 transitive connections, especially below 50% identity. Greedy is familiar if you are
 transitioning from CD-HIT.

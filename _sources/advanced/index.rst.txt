@@ -140,7 +140,7 @@ Clustering method
 The ``--cluster-method`` option selects how the similarity graph is partitioned into clusters.
 
 - ``auto`` -- Threshold-aware partitioning (default): Leiden below 50% and at 90%+ identity;
-  connected components from 50% up to (but excluding) 90% identity.
+  ``refined`` connected components from 50% up to (but excluding) 90% identity.
 - ``leiden`` -- Leiden community detection. Optimizes a global modularity objective.
   Produces well-connected clusters, especially at low identity thresholds.
 - ``connected`` -- Connected components. Every pair of sequences above threshold in the same
@@ -148,16 +148,22 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
 - ``greedy`` -- Greedy centroid-based clustering. Processes sequences by descending degree;
   each unassigned high-degree node claims its unassigned neighbors.
 - ``refined`` -- Connected components, then Leiden inside components with more than
-  100 members only.
+  ``--refine-min-size`` members (default 100), kept only when the parts are much
+  tighter than the requested threshold (see below).
 
 Connected components give the highest family recall between 50% and 90% identity on
-curated domain families, but they link sequences transitively. When finer,
-taxonomy-consistent clusters are preferred at these thresholds (for example when
-clustering one protein family across many species), ``--cluster-method leiden`` or
-``--cluster-method refined`` produces about the same number of clusters with markedly
-higher within-family taxonomic agreement. Both split large curated families whose
-members are linked through chains, so they lower family recall on seed-alignment
-style data and are not the default.
+curated domain families, but they link sequences transitively: a family of many close
+orthologs is chained into one cluster even when its members fall into groups that are
+far more similar to each other than the requested identity. The ``refined`` method
+(the default in this range) partitions such a component with Leiden, weighting each
+edge by its identity excess over the threshold, and keeps the partition only when
+two cohesion tests pass: the mean within-part identity must exceed the threshold by
+at least ``--refine-min-cohesion`` of the remaining identity range (default 0.30, so
+0.65 at a 50% threshold and 0.79 at 70%), and it must exceed the mean between-part
+identity by at least ``--refine-min-gap`` (default 0.08). Components whose members
+are all near the threshold, as in curated seed alignments, therefore stay whole,
+while chains of tight groups are split. Setting both gates to 0 refines every large
+component unconditionally; ``--cluster-method connected`` disables refinement.
 
 .. code-block:: shell
 
@@ -378,6 +384,15 @@ All options
    * - ``--cluster-method``
      - ``auto``, ``leiden``, ``connected``, ``greedy``, or ``refined``
      - ``auto``
+   * - ``--refine-min-size``
+     - Component size above which ``refined`` applies Leiden
+     - 100
+   * - ``--refine-min-cohesion``
+     - Minimum within-part identity excess over the threshold, as a fraction of the remaining range
+     - 0.30
+   * - ``--refine-min-gap``
+     - Minimum within-part minus between-part identity
+     - 0.08
    * - ``--alignment``
      - ``align`` (SW, accurate) or ``kmer`` (fast)
      - ``align``

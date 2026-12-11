@@ -93,9 +93,16 @@ between short peptides at low thresholds.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> offers identity over alignment columns
 including gaps (BLAST/MMseqs2 convention) as an alternative to the default
 CD-HIT-style identity over the shorter sequence.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">refined</span></code> applies Leiden only inside connected components
-with more than 100 members, for taxonomy-level resolution of very large
-families; it splits large curated families and is not the default.</p></li>
+<li><p>Between 50% and 90% identity the automatic clustering method is now
+<code class="docutils literal notranslate"><span class="pre">refined</span></code>: connected components, with Leiden applied inside components of
+more than 100 members only when the parts are much tighter than the requested
+threshold (mean within-part identity at least 30% of the remaining identity
+range above the threshold and 0.08 above the between-part identity). Curated
+seed families chained near the threshold stay whole; families of close
+orthologs joined by near-threshold edges are split into taxonomy-consistent
+groups. <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code> and
+<code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code> expose the gates; <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code>
+restores plain connected components.</p></li>
 <li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
 (exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
 4-mers below 50%) plus exhaustive comparison of short sequences, replacing
