@@ -84,9 +84,18 @@
 <li><p>Coverage-aware edge acceptance: pairs are linked only when the best local
 alignment spans at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of both sequences (default 0.8
 below 50% identity, 0.7 at 50% and above); <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">shorter</span></code> keeps
-fragments with their full-length parents.
-This removes spurious merges between short sequences and between multi-domain
-proteins that share one domain.</p></li>
+fragments with their full-length parents. This removes spurious merges
+between short sequences and between multi-domain proteins that share one
+domain.</p></li>
+<li><p>Pairs whose shorter sequence is under 60 residues must also reach 20 bits
+(BLOSUM62 11/1 Karlin-Altschul statistics), which removes chance alignments
+between short peptides at low thresholds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> offers identity over alignment columns
+including gaps (BLAST/MMseqs2 convention) as an alternative to the default
+CD-HIT-style identity over the shorter sequence.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">refined</span></code> applies Leiden only inside connected components
+with more than 100 members, for taxonomy-level resolution of very large
+families; it splits large curated families and is not the default.</p></li>
 <li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
 (exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
 4-mers below 50%) plus exhaustive comparison of short sequences, replacing

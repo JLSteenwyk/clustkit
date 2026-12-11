@@ -128,8 +128,18 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 <p>Default: <code class="docutils literal notranslate"><span class="pre">0.9</span></code></p>
 <p>Identity is the number of identical aligned residues in the best local alignment
 divided by the length of the shorter sequence, the same definition used by CD-HIT.
-A pair is linked only when it also satisfies the alignment coverage rule described
-below.</p>
+<code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> divides by the number of alignment columns including
+gap columns instead (the BLAST and MMseqs2 convention); it is stricter for gapped
+alignments and more lenient for partial ones, and on held-out Pfam seed families it
+recovered fewer family pairs, so it is not the default. A pair is linked only when it
+also satisfies the alignment coverage rule described below, and pairs whose shorter
+sequence is under 60 residues must additionally score at least 20 bits so that
+chance alignments between short peptides are not linked at low thresholds.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># BLAST/MMseqs2-style identity over alignment columns</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--identity-mode<span class="w"> </span>alignment
+</pre></div>
+</div>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">shorter</span></code></p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>
@@ -220,13 +230,17 @@ Produces well-connected clusters, especially at low identity thresholds.</p></li
 component becomes one cluster. Fast but may merge distinct families.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">greedy</span></code> – Greedy centroid-based clustering. Processes sequences by descending degree;
 each unassigned high-degree node claims its unassigned neighbors.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">refined</span></code> – Connected components, then Leiden inside components with more than
+100 members only.</p></li>
 </ul>
 <p>Connected components give the highest family recall between 50% and 90% identity on
 curated domain families, but they link sequences transitively. When finer,
 taxonomy-consistent clusters are preferred at these thresholds (for example when
-clustering one protein family across many species), <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">leiden</span></code>
-produces about the same number of clusters with markedly higher within-family
-taxonomic agreement.</p>
+clustering one protein family across many species), <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">leiden</span></code> or
+<code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">refined</span></code> produces about the same number of clusters with markedly
+higher within-family taxonomic agreement. Both split large curated families whose
+members are linked through chains, so they lower family recall on seed-alignment
+style data and are not the default.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Automatic threshold-aware partitioning (default)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--cluster-method<span class="w"> </span>auto
 
@@ -436,50 +450,54 @@ panels provide a quick sanity check of clustering granularity.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">cpu</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--cluster-method</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">leiden</span></code>, <code class="docutils literal notranslate"><span class="pre">connected</span></code>, or <code class="docutils literal notranslate"><span class="pre">greedy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">leiden</span></code>, <code class="docutils literal notranslate"><span class="pre">connected</span></code>, <code class="docutils literal notranslate"><span class="pre">greedy</span></code>, or <code class="docutils literal notranslate"><span class="pre">refined</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--alignment</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code> (SW, accurate) or <code class="docutils literal notranslate"><span class="pre">kmer</span></code> (fast)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span></code></p></td>
+<td><p>Identity denominator: the <code class="docutils literal notranslate"><span class="pre">shorter</span></code> sequence or <code class="docutils literal notranslate"><span class="pre">alignment</span></code> columns</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">shorter</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code></p></td>
 <td><p>Minimum fraction of sequence length the alignment must span (0 disables)</p></td>
 <td><p>0.8 below 50% identity, 0.7 otherwise</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">both</span></code> sequences or the <code class="docutils literal notranslate"><span class="pre">shorter</span></code> sequence only</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code></p></td>
 <td><p>Recover and globally confirm borderline alignment pairs</p></td>
 <td><p>off</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code>, <code class="docutils literal notranslate"><span class="pre">accurate</span></code>, or <code class="docutils literal notranslate"><span class="pre">fast</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
 <td><p>LSH sensitivity (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>): <code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
 <td><p>per mode</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
 <td><p>MinHash sketch size (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>128</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
 <td><p>K-mer size for sketching (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>5</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid</span></code>, or <code class="docutils literal notranslate"><span class="pre">most_connected</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
 <td><p>Output format: <code class="docutils literal notranslate"><span class="pre">tsv</span></code> or <code class="docutils literal notranslate"><span class="pre">cdhit</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tsv</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
 <td><p>Generate cluster size distribution plot</p></td>
 <td><p>off</p></td>
 </tr>
