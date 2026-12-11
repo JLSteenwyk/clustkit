@@ -363,8 +363,10 @@ def _score_query_two_stage_spaced(
                 tpos = int32(entry & 0xFFFFFFFF)
                 diag = int32(tpos) - int32(qpos) + max_diag_shift
                 dbin = int32(diag // diag_bin_width)
-                surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
-                sw += int64(1)
+                # Phase A counts saturate, so guard the pre-sized buffer.
+                if sw < n_surv_hits:
+                    surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
+                    sw += int64(1)
 
     surv_keys = surv_keys[:sw]
     surv_keys.sort()
@@ -617,8 +619,10 @@ def _score_query_with_diag(
                 tpos = int32(entry & 0xFFFFFFFF)
                 diag = int32(tpos) - int32(qpos) + max_diag_shift
                 dbin = int32(diag // diag_bin_width)
-                surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
-                sw += int64(1)
+                # Phase A counts saturate, so guard the pre-sized buffer.
+                if sw < n_surv_hits:
+                    surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
+                    sw += int64(1)
 
     surv_keys = surv_keys[:sw]
     surv_keys.sort()
@@ -783,8 +787,10 @@ def _score_query_two_stage(
                 tpos = int32(entry & 0xFFFFFFFF)
                 diag = int32(tpos) - int32(qpos) + max_diag_shift
                 dbin = int32(diag // diag_bin_width)
-                surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
-                sw += int64(1)
+                # Phase A counts saturate, so guard the pre-sized buffer.
+                if sw < n_surv_hits:
+                    surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
+                    sw += int64(1)
 
     surv_keys = surv_keys[:sw]
     surv_keys.sort()
@@ -1098,8 +1104,10 @@ def _score_query_two_stage_idf(
                 tpos = int32(entry & 0xFFFFFFFF)
                 diag = int32(tpos) - int32(qpos) + max_diag_shift
                 dbin = int32(diag // diag_bin_width)
-                surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
-                sw += int64(1)
+                # Phase A counts saturate, so guard the pre-sized buffer.
+                if sw < n_surv_hits:
+                    surv_keys[sw] = int64(tid) * DIAG_MULT + int64(dbin)
+                    sw += int64(1)
 
     surv_keys = surv_keys[:sw]
     surv_keys.sort()

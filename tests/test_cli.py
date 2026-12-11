@@ -56,3 +56,70 @@ def test_explicit_values_override_mode_defaults():
     )
     assert sketch_size == 64
     assert sensitivity == "medium"
+
+
+def test_coverage_defaults_are_exposed():
+    from clustkit.clustering_mode import (
+        COVERAGE_MODES,
+        DEFAULT_COVERAGE_MODE,
+        DEFAULT_MIN_COVERAGE,
+    )
+
+    assert 0.0 < DEFAULT_MIN_COVERAGE <= 1.0
+    assert DEFAULT_COVERAGE_MODE in COVERAGE_MODES
+    assert set(COVERAGE_MODES) == {"both", "shorter"}
+
+
+def test_cli_rejects_unknown_coverage_mode(tmp_path):
+    from typer.testing import CliRunner
+
+    from clustkit.cli import app
+
+    fasta = tmp_path / "in.fasta"
+    fasta.write_text(">a\nMKTAYIAKQRQISFVKSHFSRQ\n>b\nMKTAYIAKQRQISFVKSHFSRQ\n")
+    result = CliRunner().invoke(
+        app, ["-i", str(fasta), "-o", str(tmp_path / "out"), "--coverage-mode", "longest"]
+    )
+    assert result.exit_code != 0
+    assert "coverage-mode" in result.output
+
+
+def test_cli_runs_with_coverage_options(tmp_path):
+    import json
+
+    from typer.testing import CliRunner
+
+    from clustkit.cli import app
+
+    fasta = tmp_path / "in.fasta"
+    fasta.write_text(
+        ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
+        ">b\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQA\n"
+        ">c\nGCDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWY\n"
+    )
+    out = tmp_path / "out"
+    result = CliRunner().invoke(
+        app, ["-i", str(fasta), "-o", str(out), "-t", "0.9",
+              "--min-coverage", "0.9", "--coverage-mode", "shorter"]
+    )
+    assert result.exit_code == 0, result.output
+    info = json.loads((out / "run_info.json").read_text())
+    assert info["parameters"]["min_coverage"] == "0.9"
+    assert info["parameters"]["coverage_mode"] == "shorter"
+    assert info["num_sequences"] == 3
+    assert info["num_clusters"] == 2
+
+
+def test_min_coverage_default_is_threshold_aware():
+    from clustkit.clustering_mode import (
+        HIGH_IDENTITY_MIN_COVERAGE,
+        LOW_IDENTITY_MIN_COVERAGE,
+        resolve_min_coverage,
+    )
+
+    assert resolve_min_coverage(0.3) == LOW_IDENTITY_MIN_COVERAGE
+    assert resolve_min_coverage(0.5) == HIGH_IDENTITY_MIN_COVERAGE
+    assert resolve_min_coverage(0.9) == HIGH_IDENTITY_MIN_COVERAGE
+    assert LOW_IDENTITY_MIN_COVERAGE > HIGH_IDENTITY_MIN_COVERAGE > 0.5
+    assert resolve_min_coverage(0.3, 0.0) == 0.0
+    assert resolve_min_coverage(0.9, 0.95) == 0.95

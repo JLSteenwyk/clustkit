@@ -134,7 +134,10 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
         "min_coverage": min_coverage,
         "competitor_coverage": coverage,
         "clustkit_coverage_semantics": (
-            "native local-SW matches/shorter-sequence identity; no explicit symmetric coverage option"
+            "local-SW identity = identical residues / shorter sequence length; "
+            "pairs accepted only when the alignment spans >= 80% (threshold < 0.5) "
+            "or >= 70% (threshold >= 0.5) of both sequences "
+            "(threshold-aware --min-coverage default, --coverage-mode both)"
             if method == "clustkit" else None
         ),
         "status": "running",

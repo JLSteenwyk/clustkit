@@ -14,11 +14,12 @@ from clustkit.io import (
     write_clusters_tsv,
     write_representatives_fasta,
 )
-from clustkit.candidates import clustering_candidates
+from clustkit.candidates import KMER_MAX_CANDIDATES, clustering_candidates
 from clustkit.sketch import compute_sketches
 from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
 from clustkit.graph import build_similarity_graph, prune_bridge_edges
 from clustkit.cluster import cluster_sequences, resolve_cluster_method
+from clustkit.clustering_mode import DEFAULT_COVERAGE_MODE, resolve_min_coverage
 from clustkit.representatives import select_representatives
 from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
 
@@ -51,6 +52,33 @@ def _should_cascade(config, threshold, n_sequences):
     return threshold <= 0.5 and n_sequences >= 50000
 
 
+def _candidate_settings(config, threshold, alignment_mode):
+    """Resolve candidate-generation strategy and k-mer index parameters."""
+    strategy = config.get("candidate_strategy")
+    if strategy is None:
+        strategy = "kmer" if alignment_mode == "align" and config.get("mode", "protein") == "protein" else "lsh"
+    min_coverage = resolve_min_coverage(threshold, config.get("min_coverage"))
+    coverage_mode = config.get("coverage_mode", DEFAULT_COVERAGE_MODE)
+    # Bidirectional coverage makes pairs with a small length ratio
+    # unsatisfiable; keep a 20% margin for gap columns.
+    if coverage_mode == "both" and min_coverage > 0:
+        min_length_ratio = 0.8 * min_coverage
+    else:
+        min_length_ratio = 0.0
+    clustering_mode = str(config.get("clustering_mode", "balanced")).lower()
+    return {
+        "strategy": strategy,
+        "kmer_alphabet": config.get("kmer_alphabet"),
+        "kmer_k": config.get("kmer_index_k"),
+        "kmer_max_cands": int(config.get(
+            "kmer_max_cands", KMER_MAX_CANDIDATES.get(clustering_mode, 256)
+        )),
+        "kmer_short_length": config.get("kmer_short_length"),
+        "kmer_min_length_ratio": float(config.get("kmer_min_length_ratio", min_length_ratio)),
+        "clustering_mode": clustering_mode,
+    }
+
+
 def _run_single_round(dataset, config, threshold, cluster_method, round_label=""):
     """Run one clustering round (phases 1-6) on a dataset.
 
@@ -68,25 +96,37 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
     if round_label:
         logger.info(f"  --- {round_label} ({n} sequences) ---")
 
-    # Phase 1: Sketch
+    # Phase 1: Sketch (only needed for LSH candidates / k-mer Jaccard mode)
     if alignment_mode == "align":
         k_lsh = auto_kmer_for_clustering(threshold, mode, k)
     else:
         k_lsh = k
 
-    sketches = compute_sketches(
-        dataset.encoded_sequences, dataset.lengths,
-        k_lsh, sketch_size, mode, device=device,
-        flat_sequences=dataset.flat_sequences, offsets=dataset.offsets,
-    )
+    cand = _candidate_settings(config, threshold, alignment_mode)
+    sketches = None
+    if alignment_mode != "align" or cand["strategy"] != "kmer":
+        sketches = compute_sketches(
+            dataset.encoded_sequences, dataset.lengths,
+            k_lsh, sketch_size, mode, device=device,
+            flat_sequences=dataset.flat_sequences, offsets=dataset.offsets,
+        )
 
-    # Phase 2: Candidates (use simple LSH for cascade rounds)
-    from clustkit.lsh import lsh_candidates
-    from clustkit.utils import auto_clustering_lsh_params
-    lsh_params = auto_clustering_lsh_params(threshold, sensitivity, k=k_lsh)
-    candidate_pairs = lsh_candidates(
-        sketches, num_tables=lsh_params["num_tables"],
-        num_bands=lsh_params["num_bands"], device=device,
+    # Phase 2: Candidates
+    candidate_pairs = clustering_candidates(
+        dataset,
+        sketches,
+        threshold=threshold,
+        sensitivity=sensitivity,
+        mode=mode,
+        k_lsh=k_lsh,
+        device=device,
+        strategy=cand["strategy"] if alignment_mode == "align" else "lsh",
+        kmer_alphabet=cand["kmer_alphabet"],
+        kmer_k=cand["kmer_k"],
+        kmer_max_cands=cand["kmer_max_cands"],
+        kmer_short_length=cand["kmer_short_length"],
+        kmer_min_length_ratio=cand["kmer_min_length_ratio"],
+        clustering_mode=cand["clustering_mode"],
     )
     logger.info(f"    {len(candidate_pairs)} candidate pairs")
 
@@ -113,6 +153,8 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
             offsets=dataset.offsets, use_sw=True, use_c_sw=use_c_ext,
             n_threads=n_threads,
             refine_global_margin=config.get("refine_global_margin", 0.0),
+            min_coverage=resolve_min_coverage(threshold, config.get("min_coverage")),
+            coverage_mode=config.get("coverage_mode", DEFAULT_COVERAGE_MODE),
         )
 
     logger.info(f"    {len(filtered_pairs)} pairs above threshold {threshold}")
@@ -554,10 +596,8 @@ def run_pipeline(config: dict):
     output_format = config["format"]
     alignment_mode = config.get("alignment", "align")
     device = config.get("device", "cpu")
-    candidate_strategy = config.get(
-        "candidate_strategy",
-        "hybrid" if alignment_mode == "align" and 0.5 <= threshold < 0.9 else "lsh",
-    )
+    cand = _candidate_settings(config, threshold, alignment_mode)
+    candidate_strategy = cand["strategy"] if alignment_mode == "align" else "lsh"
     augment_min_candidates = config.get("augment_min_candidates", 64)
     augment_max_sequences = config.get("augment_max_sequences", 4096)
     augment_max_cands_per_query = config.get("augment_max_cands_per_query", 256)
@@ -573,6 +613,8 @@ def run_pipeline(config: dict):
     graph_prune_shared_neighbors = config.get("graph_prune_shared_neighbors", 0)
     graph_prune_min_degree = config.get("graph_prune_min_degree", 0)
     refine_global_margin = config.get("refine_global_margin", 0.0)
+    min_coverage = resolve_min_coverage(threshold, config.get("min_coverage"))
+    coverage_mode = config.get("coverage_mode", DEFAULT_COVERAGE_MODE)
 
     # --- Device selection ---
     if device not in ("cpu", "auto"):
@@ -620,17 +662,21 @@ def run_pipeline(config: dict):
     if k_lsh != k:
         logger.info(f"  Adaptive k: using k={k_lsh} for LSH (threshold={threshold})")
 
-    with timer("Phase 1: Computing sketches"):
-        sketches = compute_sketches(
-            dataset.encoded_sequences,
-            dataset.lengths,
-            k_lsh,
-            sketch_size,
-            mode,
-            device=device,
-            flat_sequences=dataset.flat_sequences,
-            offsets=dataset.offsets,
-        )
+    sketches = None
+    if candidate_strategy != "kmer" or alignment_mode != "align":
+        with timer("Phase 1: Computing sketches"):
+            sketches = compute_sketches(
+                dataset.encoded_sequences,
+                dataset.lengths,
+                k_lsh,
+                sketch_size,
+                mode,
+                device=device,
+                flat_sequences=dataset.flat_sequences,
+                offsets=dataset.offsets,
+            )
+    else:
+        logger.info("  Phase 1: Sketching skipped (k-mer index candidates)")
 
     # --- Phase 2: Candidate generation ---
     candidate_pairs = clustering_candidates(
@@ -653,6 +699,12 @@ def run_pipeline(config: dict):
         reduced_k=candidate_reduced_k,
         spaced_seed=candidate_spaced_seed,
         spaced_max_query_length=candidate_spaced_max_query_length,
+        kmer_alphabet=cand["kmer_alphabet"],
+        kmer_k=cand["kmer_k"],
+        kmer_max_cands=cand["kmer_max_cands"],
+        kmer_short_length=cand["kmer_short_length"],
+        kmer_min_length_ratio=cand["kmer_min_length_ratio"],
+        clustering_mode=cand["clustering_mode"],
     )
 
     logger.info(f"  Found {len(candidate_pairs)} candidate pairs")
@@ -684,7 +736,7 @@ def run_pipeline(config: dict):
             aln_label += " (C/OpenMP)"
         logger.info(
             f"  Mode: {aln_label} | threshold {threshold} | "
-            f"band_width {band_width}"
+            f"band_width {band_width} | min_coverage {min_coverage} ({coverage_mode})"
         )
 
         with timer(f"Phase 3: Pairwise similarity ({aln_label})"):
@@ -703,6 +755,8 @@ def run_pipeline(config: dict):
                 use_c_sw=use_c_ext,
                 n_threads=n_threads,
                 refine_global_margin=refine_global_margin,
+                min_coverage=min_coverage,
+                coverage_mode=coverage_mode,
             )
 
     logger.info(f"  {len(filtered_pairs)} pairs above threshold {threshold}")
@@ -773,11 +827,16 @@ def _write_outputs(
             )
 
         # Write run info
+        from clustkit import __version__
+
+        parameters = {k: str(v) for k, v in config.items()}
+        if config.get("alignment", "align") == "align":
+            parameters["min_coverage"] = str(
+                resolve_min_coverage(config["threshold"], config.get("min_coverage"))
+            )
         run_info = {
-            "version": "0.1.0",
-            "parameters": {
-                k: str(v) for k, v in config.items()
-            },
+            "version": __version__,
+            "parameters": parameters,
             "num_sequences": dataset.num_sequences,
             "num_clusters": int(len(np.unique(labels))),
             "runtime_seconds": round(time.perf_counter() - start_time, 2),

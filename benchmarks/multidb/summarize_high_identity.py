@@ -5,7 +5,12 @@ from pathlib import Path
 
 from compare_partitions import family_bootstrap
 
-ROOT = Path(__file__).resolve().parent / "final_validation"
+import os
+
+ROOT = Path(os.environ.get(
+    "CLUSTKIT_VALIDATION_ROOT",
+    Path(__file__).resolve().parent / "final_validation",
+))
 CELLS = {
     "pfam_g": ("pfam_final_g", "metrics_family.json"),
     "pfam_h": ("pfam_final_h", "metrics_family.json"),

@@ -6,7 +6,13 @@ from typing import Optional
 import typer
 
 from clustkit import __version__
-from clustkit.clustering_mode import resolve_clustering_mode
+from clustkit.clustering_mode import (
+    COVERAGE_MODES,
+    DEFAULT_COVERAGE_MODE,
+    HIGH_IDENTITY_MIN_COVERAGE,
+    LOW_IDENTITY_MIN_COVERAGE,
+    resolve_clustering_mode,
+)
 
 app = typer.Typer(
     name="clustkit",
@@ -54,28 +60,48 @@ def main(
     clustering_mode: str = typer.Option(
         "balanced",
         "--clustering-mode",
-        help="Threshold-aware clustering mode: 'balanced', 'accurate', or 'fast'.",
+        help="Threshold-aware preset ('balanced', 'accurate', or 'fast') controlling "
+             "k-mer index candidates per sequence and the short-sequence exhaustive floor.",
     ),
     borderline_refinement: bool = typer.Option(
         False,
         "--borderline-refinement",
         help="Recover borderline pairs and confirm them with global alignment.",
     ),
+    min_coverage: Optional[float] = typer.Option(
+        None,
+        "--min-coverage",
+        help="Minimum fraction of sequence length the local alignment must "
+             "span for two sequences to be linked (0 disables the check). "
+             f"Default: {LOW_IDENTITY_MIN_COVERAGE} below 50% identity, "
+             f"{HIGH_IDENTITY_MIN_COVERAGE} at 50% and above.",
+        min=0.0,
+        max=1.0,
+    ),
+    coverage_mode: str = typer.Option(
+        DEFAULT_COVERAGE_MODE,
+        "--coverage-mode",
+        help="'both' applies --min-coverage to both sequences; 'shorter' "
+             "applies it only to the shorter sequence so fragments cluster "
+             "with full-length sequences.",
+    ),
     sketch_size: Optional[int] = typer.Option(
         None,
         "--sketch-size",
-        help="Number of minimizer hashes per sequence. Overrides --clustering-mode.",
+        help="Number of MinHash values per sequence for --alignment kmer. "
+             "Overrides --clustering-mode.",
     ),
     kmer_size: Optional[int] = typer.Option(
         None,
         "-k",
         "--kmer-size",
-        help="K-mer size for sketching (default: 5).",
+        help="K-mer size for MinHash sketching in --alignment kmer mode (default: 5).",
     ),
     sensitivity: Optional[str] = typer.Option(
         None,
         "--sensitivity",
-        help="LSH sensitivity: 'low', 'medium', or 'high'. Overrides --clustering-mode.",
+        help="LSH sensitivity for --alignment kmer: 'low', 'medium', or 'high'. "
+             "Overrides --clustering-mode.",
     ),
     cluster_method: str = typer.Option(
         "auto",
@@ -133,6 +159,11 @@ def main(
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    coverage_mode = coverage_mode.lower()
+    if coverage_mode not in COVERAGE_MODES:
+        raise typer.BadParameter(
+            f"--coverage-mode must be one of {', '.join(COVERAGE_MODES)}."
+        )
 
     config = {
         "input": input,
@@ -143,6 +174,8 @@ def main(
         "alignment": alignment,
         "alignment_threshold_scale": 0.9 if borderline_refinement else 1.0,
         "refine_global_margin": 0.1 if borderline_refinement else 0.0,
+        "min_coverage": min_coverage,
+        "coverage_mode": coverage_mode,
         "sketch_size": sketch_size,
         "kmer_size": kmer_size,
         "sensitivity": sensitivity,

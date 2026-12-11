@@ -6,10 +6,10 @@ Advanced usage
 
 ^^^^^
 
-ClustKIT clusters protein sequences through a six-phase pipeline: MinHash sketching,
-LSH candidate generation, banded Smith-Waterman alignment, similarity graph construction,
-graph partitioning, and representative selection. Many aspects of this pipeline
-can be tuned via command-line options.
+ClustKIT clusters protein sequences through a six-phase pipeline: k-mer index
+candidate generation, banded Smith-Waterman alignment, coverage-aware edge
+acceptance, similarity graph construction, graph partitioning, and representative
+selection. Many aspects of this pipeline can be tuned via command-line options.
 
 |
 
@@ -38,21 +38,81 @@ Pairs with identity below this threshold are excluded from the similarity graph.
 
 Default: ``0.9``
 
-For protein alignment clustering at 90% identity and above, ClustKIT uses shorter
-2-mer sketches and at least 32 single-position LSH tables to preserve near-duplicate
-candidate recall. Search and database indexing retain their separate LSH defaults.
+Identity is the number of identical aligned residues in the best local alignment
+divided by the length of the shorter sequence, the same definition used by CD-HIT.
+A pair is linked only when it also satisfies the alignment coverage rule described
+below.
+
+|
+
+Alignment coverage
+------------------
+
+Local alignments can score well on a shared domain or a short fragment while
+leaving most of one sequence unaligned. ``--min-coverage`` sets the fraction of
+sequence length that the best local alignment must span for two sequences to be
+linked. Its default is threshold-aware: 0.8 below 50% identity, where chance
+local alignments between short sequences are common, and 0.7 at 50% identity
+and above, where they are rare and the rule only needs to separate multi-domain
+architectures while tolerating domain-boundary variation. ``--coverage-mode``
+controls which sequences the rule applies to:
+
+- ``both`` -- The alignment must cover at least ``--min-coverage`` of both
+  sequences (default). Two-domain proteins that share one domain are kept apart,
+  and short fragments do not merge with full-length sequences.
+- ``shorter`` -- The alignment must cover at least ``--min-coverage`` of the
+  shorter sequence only. Fragments cluster with their full-length parents, but
+  shared domains can link different architectures.
+
+.. code-block:: shell
+
+	# default: 70% coverage of both sequences at 50% identity
+	clustkit -i proteins.fasta -o output/ -t 0.5
+
+	# stricter, MMseqs2-like 80% coverage at any threshold
+	clustkit -i proteins.fasta -o output/ -t 0.7 --min-coverage 0.8
+
+	# fragment-tolerant clustering
+	clustkit -i proteins.fasta -o output/ -t 0.9 --coverage-mode shorter
+
+	# disable the coverage requirement entirely
+	clustkit -i proteins.fasta -o output/ -t 0.5 --min-coverage 0
+
+Default: ``--min-coverage`` 0.8 below 50% identity and 0.7 otherwise, ``--coverage-mode both``
+
+|
+
+Candidate generation
+--------------------
+
+Before alignment, every sequence is scored against a k-mer index of the whole
+input. Shared k-mers that fall on a consistent alignment diagonal rank the
+targets, and the best-scoring targets per query become alignment candidates. The
+alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
+identity and above, 5-mers on a 9-letter reduced alphabet between 50% and 70%,
+and reduced-alphabet 4-mers below 50%.
+
+K-mer prefilters lose sensitivity for short sequences at low identity, so
+sequences below a mode-dependent length (150 residues below 50% identity and 80
+residues between 50% and 70% in ``balanced`` mode) are compared exhaustively
+against every sequence whose length ratio could satisfy the coverage rule.
 
 |
 
 Clustering mode
 ---------------
 
-The ``--clustering-mode`` option provides threshold-aware presets that automatically
-configure sketch size, LSH sensitivity, and other internal parameters.
+The ``--clustering-mode`` option provides threshold-aware presets that configure
+how many k-mer index candidates are kept per sequence and the short-sequence
+length below which sequences are compared exhaustively. In ``--alignment kmer``
+mode the presets configure sketch size and LSH sensitivity instead.
 
-- ``balanced`` -- Good accuracy/speed trade-off (default)
-- ``accurate`` -- Maximum sensitivity, slower
-- ``fast`` -- Speed-optimized, lower sensitivity at low thresholds
+- ``balanced`` -- 256 candidates per sequence; exhaustive comparison below 150
+  residues under 50% identity and below 80 residues between 50% and 70% (default)
+- ``accurate`` -- 512 candidates per sequence; exhaustive comparison below 200 and
+  100 residues respectively. Slower.
+- ``fast`` -- 128 candidates per sequence and no exhaustive short-sequence
+  comparison. Lower sensitivity for short sequences at low thresholds.
 
 .. code-block:: shell
 
@@ -75,6 +135,13 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
   component becomes one cluster. Fast but may merge distinct families.
 - ``greedy`` -- Greedy centroid-based clustering. Processes sequences by descending degree;
   each unassigned high-degree node claims its unassigned neighbors.
+
+Connected components give the highest family recall between 50% and 90% identity on
+curated domain families, but they link sequences transitively. When finer,
+taxonomy-consistent clusters are preferred at these thresholds (for example when
+clustering one protein family across many species), ``--cluster-method leiden``
+produces about the same number of clusters with markedly higher within-family
+taxonomic agreement.
 
 .. code-block:: shell
 
@@ -168,8 +235,9 @@ Default: ``cpu``
 LSH sensitivity
 ---------------
 
-The ``--sensitivity`` option overrides the LSH sensitivity set by ``--clustering-mode``.
-Higher sensitivity finds more candidate pairs but is slower.
+The ``--sensitivity`` option overrides the LSH sensitivity set by ``--clustering-mode``
+when ``--alignment kmer`` is used. It has no effect in the default alignment mode,
+which does not use LSH. Higher sensitivity finds more candidate pairs but is slower.
 
 - ``low`` -- Fewer candidates, faster
 - ``medium`` -- Balanced
@@ -186,9 +254,9 @@ Default: set by ``--clustering-mode``
 Sketch size
 -----------
 
-The ``--sketch-size`` option sets the number of MinHash signatures per sequence.
-Larger sketches improve candidate recall but increase memory usage. Overrides the
-value set by ``--clustering-mode``.
+The ``--sketch-size`` option sets the number of MinHash signatures per sequence in
+``--alignment kmer`` mode. Larger sketches improve candidate recall but increase
+memory usage. Overrides the value set by ``--clustering-mode``.
 
 .. code-block:: shell
 
@@ -201,7 +269,8 @@ Default: set by ``--clustering-mode``
 K-mer size
 ----------
 
-The ``-k`` / ``--kmer-size`` option sets the k-mer length for MinHash sketching.
+The ``-k`` / ``--kmer-size`` option sets the k-mer length for MinHash sketching in
+``--alignment kmer`` mode.
 
 .. code-block:: shell
 
@@ -291,22 +360,31 @@ All options
      - ``cpu``, ``auto``, or GPU device ID (e.g., ``0``)
      - ``cpu``
    * - ``--cluster-method``
-     - ``leiden``, ``connected``, or ``greedy``
-     - ``leiden``
+     - ``auto``, ``leiden``, ``connected``, or ``greedy``
+     - ``auto``
    * - ``--alignment``
      - ``align`` (SW, accurate) or ``kmer`` (fast)
      - ``align``
+   * - ``--min-coverage``
+     - Minimum fraction of sequence length the alignment must span (0 disables)
+     - 0.8 below 50% identity, 0.7 otherwise
+   * - ``--coverage-mode``
+     - ``both`` sequences or the ``shorter`` sequence only
+     - ``both``
+   * - ``--borderline-refinement``
+     - Recover and globally confirm borderline alignment pairs
+     - off
    * - ``--clustering-mode``
      - ``balanced``, ``accurate``, or ``fast``
      - ``balanced``
    * - ``--sensitivity``
-     - LSH sensitivity: ``low``, ``medium``, ``high``
+     - LSH sensitivity (``--alignment kmer``): ``low``, ``medium``, ``high``
      - per mode
    * - ``--sketch-size``
-     - MinHash sketch size
+     - MinHash sketch size (``--alignment kmer``)
      - 128
    * - ``-k``, ``--kmer-size``
-     - K-mer size for sketching
+     - K-mer size for sketching (``--alignment kmer``)
      - 5
    * - ``--representative``
      - ``longest``, ``centroid``, or ``most_connected``

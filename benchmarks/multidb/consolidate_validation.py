@@ -3,7 +3,12 @@
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent / "final_validation"
+import os
+
+ROOT = Path(os.environ.get(
+    "CLUSTKIT_VALIDATION_ROOT",
+    Path(__file__).resolve().parent / "final_validation",
+))
 METHODS = ("clustkit", "cd-hit", "linclust", "mmseqs2")
 THRESHOLDS = (0.3, 0.5, 0.7, 0.9)
 GENERIC_SUITES = {
@@ -313,27 +318,31 @@ def main():
             "",
         ])
 
-    lines.extend([
+    limitations_path = ROOT / "limitations.md"
+    if limitations_path.exists():
+        lines.extend(["## Dataset scope and limitations", "", limitations_path.read_text().strip(), ""])
+    else:
+      lines.extend([
         "## Dataset scope and limitations", "",
         "| Dataset | Validation size | Selection and caveat |",
-        "|---|---:|---|",
-        "| Pfam G | 2,429 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
-        "| Pfam H | 1,776 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
-        "| SCOPe/ASTRAL | 13,265 domains | Stable 2.08 ASTRAL <95% SEQRES subset; disjoint superfamilies; at most 200 per family |",
-        "| TIGRFAM | 80,000 sequences | 40 hash-selected families, 2,000 per family; taxonomy is a proxy within homologous families |",
-        "| Multi-domain | 1,800 constructs | 90 architectures and 20 replicates; controlled two-domain concatenations |",
-        "| Swiss-Prot | 4,811 proteins | 757 complete Pfam architectures; at most 20 per architecture |",
-        "| Threshold fidelity | 180 sequences | 60 empirical backbones plus controlled 92%/85% substitution variants; 16,110 exhaustive pairs |",
-        "",
-        "CD-HIT 0.3 is N/A. Equal nominal thresholds do not guarantee identical identity or linkage semantics. "
-        "Coverage sensitivity uses 80% symmetric coverage for CD-HIT and MMseqs2/Linclust; ClustKIT retains its native local-SW acceptance rule. "
-        "Family labels at high identity describe biological granularity, not threshold correctness; threshold-fidelity results are reported separately. "
-        "At SCOPe 0.3, baseline and candidate generated identical 21,964,716 candidates and 64,952 graph edges; stochastic Leiden partitions changed macro F1 by only -0.00160 (family) and -0.00178 (superfamily), within the 0.01 regression guardrail.",
-        "",
-        "The frozen baseline and candidate source manifests, exact commands, assignment checksums, and tool versions are preserved in the run directories. "
-        "Results support claims only for these empirical and controlled datasets, not a universal accuracy ranking.",
-        "",
-    ])
+          "|---|---:|---|",
+          "| Pfam G | 2,429 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
+          "| Pfam H | 1,776 sequences | Existing held-out seed-family set; high thresholds are near-singleton regimes |",
+          "| SCOPe/ASTRAL | 13,265 domains | Stable 2.08 ASTRAL <95% SEQRES subset; disjoint superfamilies; at most 200 per family |",
+          "| TIGRFAM | 80,000 sequences | 40 hash-selected families, 2,000 per family; taxonomy is a proxy within homologous families |",
+          "| Multi-domain | 1,800 constructs | 90 architectures and 20 replicates; controlled two-domain concatenations |",
+          "| Swiss-Prot | 4,811 proteins | 757 complete Pfam architectures; at most 20 per architecture |",
+          "| Threshold fidelity | 180 sequences | 60 empirical backbones plus controlled 92%/85% substitution variants; 16,110 exhaustive pairs |",
+          "",
+          "CD-HIT 0.3 is N/A. Equal nominal thresholds do not guarantee identical identity or linkage semantics. "
+          "Coverage sensitivity uses 80% symmetric coverage for CD-HIT and MMseqs2/Linclust; ClustKIT retains its native local-SW acceptance rule. "
+          "Family labels at high identity describe biological granularity, not threshold correctness; threshold-fidelity results are reported separately. "
+          "At SCOPe 0.3, baseline and candidate generated identical 21,964,716 candidates and 64,952 graph edges; stochastic Leiden partitions changed macro F1 by only -0.00160 (family) and -0.00178 (superfamily), within the 0.01 regression guardrail.",
+          "",
+          "The frozen baseline and candidate source manifests, exact commands, assignment checksums, and tool versions are preserved in the run directories. "
+          "Results support claims only for these empirical and controlled datasets, not a universal accuracy ranking.",
+          "",
+      ])
 
     lines.extend(["## Completion", ""])
     if summary["pending"]:

@@ -146,3 +146,24 @@ class TestLeidenClustering:
         assert len(labels) == 4
         # Fully connected clique should be one cluster
         assert len(np.unique(labels)) == 1
+
+
+class TestLeidenDeterminism:
+    def test_repeated_runs_identical(self):
+        pytest.importorskip("leidenalg")
+        rng = np.random.default_rng(0)
+        n = 120
+        rows, cols, sims = [], [], []
+        for block in range(4):
+            members = np.arange(block * 30, (block + 1) * 30)
+            for _ in range(200):
+                a, b = rng.choice(members, size=2, replace=False)
+                rows.append(a); cols.append(b); sims.append(rng.uniform(0.3, 0.9))
+        for _ in range(60):  # noisy inter-block edges
+            a, b = rng.choice(n, size=2, replace=False)
+            rows.append(a); cols.append(b); sims.append(rng.uniform(0.3, 0.5))
+        pairs = np.array(list(zip(rows, cols)), dtype=np.int32)
+        graph = build_similarity_graph(n, pairs, np.array(sims, dtype=np.float32))
+        first = _leiden_clustering(graph)
+        for _ in range(3):
+            np.testing.assert_array_equal(_leiden_clustering(graph), first)

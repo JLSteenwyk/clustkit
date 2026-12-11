@@ -1,5 +1,33 @@
 """Threshold-aware clustering mode defaults."""
 
+# Alignment acceptance defaults. A pair is accepted when its local alignment
+# identity (identical residues / shorter sequence length) reaches the
+# threshold AND the alignment spans at least the minimum coverage of each
+# sequence ("both") or of the shorter sequence only ("shorter").
+#
+# The default coverage is threshold-aware: below 50% identity, chance local
+# alignments between short sequences are common and 80% coverage is needed to
+# suppress them; at 50% identity and above they are rare, and 70% coverage
+# still separates multi-domain architectures while tolerating the domain
+# boundary variation and truncated members found in curated families.
+LOW_IDENTITY_MIN_COVERAGE = 0.8
+HIGH_IDENTITY_MIN_COVERAGE = 0.7
+DEFAULT_MIN_COVERAGE = LOW_IDENTITY_MIN_COVERAGE
+DEFAULT_COVERAGE_MODE = "both"
+COVERAGE_MODES = ("both", "shorter")
+
+
+def resolve_min_coverage(threshold: float, requested: float | None = None) -> float:
+    """Return the minimum alignment coverage for an identity threshold.
+
+    ``requested`` overrides the threshold-aware default when it is not None.
+    """
+    if requested is not None:
+        return float(requested)
+    if threshold >= 0.5:
+        return HIGH_IDENTITY_MIN_COVERAGE
+    return LOW_IDENTITY_MIN_COVERAGE
+
 
 def resolve_clustering_mode(
     clustering_mode: str,

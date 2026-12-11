@@ -141,3 +141,108 @@ class TestNucleotideAlignment:
         )
         assert len(filtered) == 1
         assert identities[0] >= 0.85  # ~90% identity expected
+
+
+class TestCoverageAwareAcceptance:
+    """Coverage-aware acceptance across the SW backends."""
+
+    ALPHABET = "ACDEFGHIKLMNPQRSTVWY"
+
+    def _dataset(self, tmp_path, records):
+        path = tmp_path / "cov.fasta"
+        path.write_text("".join(f">{name}\n{seq}\n" for name, seq in records))
+        return read_sequences(path, "protein")
+
+    def _random_protein(self, rng, length):
+        return "".join(self.ALPHABET[i] for i in rng.integers(0, 20, size=length))
+
+    def test_coverage_mask_modes(self):
+        from clustkit.pairwise import _coverage_mask
+
+        span_short = np.array([100, 100, 50], dtype=np.int32)
+        span_long = np.array([100, 150, 50], dtype=np.int32)
+        len_short = np.array([100, 100, 100], dtype=np.int32)
+        len_long = np.array([110, 300, 100], dtype=np.int32)
+        both = _coverage_mask(span_short, span_long, len_short, len_long, 0.8, "both")
+        shorter = _coverage_mask(span_short, span_long, len_short, len_long, 0.8, "shorter")
+        np.testing.assert_array_equal(both, [True, False, False])
+        np.testing.assert_array_equal(shorter, [True, True, False])
+        assert _coverage_mask(span_short, span_long, len_short, len_long, 0.0, "both").all()
+        with pytest.raises(ValueError):
+            _coverage_mask(span_short, span_long, len_short, len_long, 0.8, "longest")
+
+    def test_numba_and_c_backends_agree_on_spans(self, tmp_path):
+        from clustkit import pairwise as pw
+
+        rng = np.random.default_rng(5)
+        base = self._random_protein(rng, 160)
+        mutated = list(base)
+        for pos in rng.choice(160, size=30, replace=False):
+            mutated[pos] = self.ALPHABET[(self.ALPHABET.index(mutated[pos]) + 1) % 20]
+        records = [
+            ("base", base),
+            ("mut", "".join(mutated)),
+            ("frag", base[20:90]),
+            ("fusion", base + self._random_protein(rng, 150)),
+            ("random", self._random_protein(rng, 160)),
+        ]
+        dataset = self._dataset(tmp_path, records)
+        pairs = np.array([[0, 1], [0, 2], [0, 3], [0, 4], [1, 3]], dtype=np.int32)
+        nb = pw._batch_sw_compact_spans(
+            pairs, dataset.flat_sequences, dataset.offsets, dataset.lengths,
+            np.int32(100), pw.BLOSUM62,
+        )
+        # Fragment is fully covered; its parent is not.
+        assert nb[2][1] == 70 and nb[3][1] == 70
+        assert nb[0][0] == pytest.approx(130 / 160, abs=0.02)
+        _, available = pw._load_c_sw()
+        if not available:
+            pytest.skip("C SW extension not built")
+        c = pw._batch_sw_c_ext(
+            pairs, dataset.flat_sequences, dataset.offsets, dataset.lengths,
+            100, pw.BLOSUM62, n_threads=1,
+        )
+        for nb_arr, c_arr in zip(nb, c):
+            np.testing.assert_allclose(nb_arr, c_arr)
+
+    @pytest.mark.parametrize("use_c", [False, True])
+    def test_coverage_modes_change_acceptance(self, tmp_path, use_c):
+        from clustkit import pairwise as pw
+
+        if use_c and not pw._load_c_sw()[1]:
+            pytest.skip("C SW extension not built")
+        rng = np.random.default_rng(9)
+        base = self._random_protein(rng, 200)
+        records = [
+            ("base", base),
+            ("frag", base[:120]),                      # fragment, identical
+            ("fusion", base + self._random_protein(rng, 180)),  # shared domain
+            ("random", self._random_protein(rng, 200)),
+        ]
+        dataset = self._dataset(tmp_path, records)
+        pairs = np.array([[0, 1], [0, 2], [0, 3], [1, 2]], dtype=np.int32)
+
+        def run(min_coverage, coverage_mode):
+            kept, sims = compute_pairwise_alignment(
+                pairs, None, dataset.lengths, 0.9, band_width=100, device="cpu",
+                mode="protein", flat_sequences=dataset.flat_sequences,
+                offsets=dataset.offsets, use_sw=True, use_c_sw=use_c, n_threads=1,
+                min_coverage=min_coverage, coverage_mode=coverage_mode,
+            )
+            return {tuple(p) for p in kept.tolist()}
+
+        assert run(0.0, "both") == {(0, 1), (0, 2), (1, 2)}
+        assert run(0.8, "shorter") == {(0, 1), (0, 2), (1, 2)}
+        assert run(0.8, "both") == set()
+        # A near-identical full-length pair still passes bidirectional coverage.
+        copy = list(base)
+        for pos in rng.choice(200, size=10, replace=False):
+            copy[pos] = self.ALPHABET[(self.ALPHABET.index(copy[pos]) + 3) % 20]
+        dataset2 = self._dataset(tmp_path, [("base", base), ("copy", "".join(copy))])
+        kept, sims = compute_pairwise_alignment(
+            np.array([[0, 1]], dtype=np.int32), None, dataset2.lengths, 0.9,
+            band_width=100, device="cpu", mode="protein",
+            flat_sequences=dataset2.flat_sequences, offsets=dataset2.offsets,
+            use_sw=True, use_c_sw=use_c, n_threads=1, min_coverage=0.8, coverage_mode="both",
+        )
+        assert len(kept) == 1 and sims[0] >= 0.9

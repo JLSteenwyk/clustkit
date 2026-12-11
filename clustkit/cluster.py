@@ -6,12 +6,16 @@ import numpy as np
 from scipy import sparse
 
 
-def _leiden_clustering(graph: sparse.csr_matrix, resolution: float = 1.0) -> np.ndarray:
+def _leiden_clustering(
+    graph: sparse.csr_matrix, resolution: float = 1.0, seed: int = 42
+) -> np.ndarray:
     """Cluster sequences using the Leiden algorithm.
 
     Args:
         graph: (N, N) sparse CSR similarity graph.
         resolution: Resolution parameter for Leiden (higher = more clusters).
+        seed: Random seed for the Leiden optimiser so repeated runs on the
+            same graph produce the same partition.
 
     Returns:
         (N,) int32 array of cluster labels.
@@ -34,6 +38,7 @@ def _leiden_clustering(graph: sparse.csr_matrix, resolution: float = 1.0) -> np.
         leidenalg.RBConfigurationVertexPartition,
         weights="weight",
         resolution_parameter=resolution,
+        seed=seed,
     )
 
     labels = np.array(partition.membership, dtype=np.int32)

@@ -6,7 +6,7 @@
 ^^^^^
 
 
-ClustKIT is an accurate protein sequence clustering tool that combines MinHash sketching, locality-sensitive hashing (LSH), banded Smith-Waterman alignment with BLOSUM62 scoring, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
+ClustKIT is an accurate protein sequence clustering tool that combines diagonal-aware k-mer indexing, banded Smith-Waterman alignment with BLOSUM62 scoring, coverage-aware edge acceptance, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
 
 If you found ClustKIT useful, please cite *ClustKIT: GPU-accelerated protein sequence clustering with locality-sensitive hashing and community detection*. Steenwyk et al. 2026.
 

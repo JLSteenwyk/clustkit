@@ -56,6 +56,15 @@ def _load_c_sw():
         ]
         lib.sw_set_num_threads.restype = None
         lib.sw_set_num_threads.argtypes = [ctypes.c_int32]
+        # Extended kernel (identity + alignment spans) is required so that
+        # coverage-aware acceptance matches the Numba and GPU paths.
+        lib.batch_sw_align_ext_c.restype = None
+        lib.batch_sw_align_ext_c.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+            ctypes.c_int32, ctypes.c_int32, ctypes.c_void_p, ctypes.c_void_p,
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+            ctypes.c_void_p, ctypes.c_void_p,
+        ]
         _c_sw_lib = lib
         _c_sw_available = True
         _logger.info("  C/OpenMP SW extension loaded")
@@ -106,6 +115,76 @@ def _batch_sw_c(pairs, flat_sequences, offsets, lengths, threshold,
     # Apply identity threshold for clustering (C only checks score > 0)
     mask = c_sims >= threshold
     return c_sims, mask
+
+
+def _batch_sw_c_ext(pairs, flat_sequences, offsets, lengths, band_width,
+                    sub_matrix, n_threads=4, diag_hints=None):
+    """C/OpenMP banded Smith-Waterman returning identity and aligned spans.
+
+    Returns ``(sims, scores, span_short, span_long)`` where ``sims`` is
+    matches / shorter length and the spans are the number of residues of the
+    shorter and longer sequence covered by the best local alignment.
+    """
+    lib, available = _load_c_sw()
+    if not available:
+        raise RuntimeError("C SW extension not available")
+
+    lib.sw_set_num_threads(n_threads)
+
+    M = len(pairs)
+    # Keep every array referenced locally until the C call returns.
+    _sw_pf = np.ascontiguousarray(pairs.flatten().astype(np.int32))
+    _sw_flat = np.ascontiguousarray(flat_sequences)
+    _sw_off = np.ascontiguousarray(offsets.astype(np.int64))
+    _sw_lens = np.ascontiguousarray(lengths.astype(np.int32))
+    _sw_sm = np.ascontiguousarray(sub_matrix.astype(np.int8))
+    _sw_hints = (
+        None if diag_hints is None
+        else np.ascontiguousarray(diag_hints.astype(np.int32))
+    )
+    c_sims = np.empty(M, dtype=np.float32)
+    c_scores = np.empty(M, dtype=np.int32)
+    c_matches = np.empty(M, dtype=np.int32)
+    c_columns = np.empty(M, dtype=np.int32)
+    c_span_short = np.empty(M, dtype=np.int32)
+    c_span_long = np.empty(M, dtype=np.int32)
+
+    lib.batch_sw_align_ext_c(
+        _sw_pf.ctypes.data,
+        _sw_flat.ctypes.data,
+        _sw_off.ctypes.data,
+        _sw_lens.ctypes.data,
+        M, band_width, _sw_sm.ctypes.data,
+        None if _sw_hints is None else _sw_hints.ctypes.data,
+        c_sims.ctypes.data, c_scores.ctypes.data, c_matches.ctypes.data,
+        c_columns.ctypes.data, c_span_short.ctypes.data, c_span_long.ctypes.data,
+    )
+    return c_sims, c_scores, c_span_short, c_span_long
+
+
+def _coverage_mask(span_short, span_long, len_short, len_long,
+                   min_coverage, coverage_mode="both"):
+    """Boolean mask of pairs whose local alignment satisfies the coverage rule.
+
+    ``coverage_mode="both"`` requires the alignment to span at least
+    ``min_coverage`` of both sequences (MMseqs2 ``--cov-mode 0`` semantics);
+    ``"shorter"`` requires it only for the shorter sequence, which keeps
+    fragments together with their full-length parents.
+    """
+    if min_coverage <= 0:
+        return np.ones(len(span_short), dtype=np.bool_)
+    len_short = np.maximum(len_short.astype(np.float64), 1.0)
+    len_long = np.maximum(len_long.astype(np.float64), 1.0)
+    cov_short = span_short.astype(np.float64) / len_short
+    mask = cov_short >= min_coverage
+    if coverage_mode == "both":
+        cov_long = span_long.astype(np.float64) / len_long
+        mask &= cov_long >= min_coverage
+    elif coverage_mode != "shorter":
+        raise ValueError(
+            f"Unknown coverage mode: {coverage_mode!r} (expected 'both' or 'shorter')"
+        )
+    return mask
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -681,6 +760,198 @@ def _batch_sw_compact_scored(pairs, flat_sequences, offsets, lengths,
     return sims, scores, mask
 
 
+@njit(cache=True)
+def _sw_identity_score_spans(seq_a, len_a, seq_b, len_b, band_width, sub_matrix):
+    """Banded Smith-Waterman returning (identity, score, span_a, span_b).
+
+    Same recurrence and scoring as ``_sw_identity_and_score`` (and the C
+    kernel), but every DP state also carries the packed (row, col) start of
+    its local alignment so the aligned span on each sequence is known at the
+    maximum-scoring cell.  ``span_a``/``span_b`` are the number of residues of
+    ``seq_a``/``seq_b`` inside the best local alignment.
+    """
+    if len_a == 0 or len_b == 0:
+        return float32(0.0), int32(0), int32(0), int32(0)
+
+    gap_open = int32(-11)
+    gap_extend = int32(-1)
+
+    if band_width <= 0 or max(len_a, len_b) <= 50:
+        band_width = max(len_a, len_b)
+
+    cols = len_b + 1
+    shorter = min(len_a, len_b)
+    NEG_INF = int32(-1000000)
+
+    H = np.zeros((2, cols), dtype=np.int32)
+    E = np.full((2, cols), NEG_INF, dtype=np.int32)
+    Hm = np.zeros((2, cols), dtype=np.int32)
+    Em = np.zeros((2, cols), dtype=np.int32)
+    Hs = np.zeros((2, cols), dtype=np.int64)
+    Es = np.zeros((2, cols), dtype=np.int64)
+
+    pr = int32(0)
+    cr = int32(1)
+
+    max_score = int32(0)
+    max_matches = int32(0)
+    max_start = np.int64(0)
+    max_i = int32(0)
+    max_j = int32(0)
+
+    for i in range(1, len_a + 1):
+        j_start = max(1, i - band_width)
+        j_end = min(cols, i + band_width + 1)
+
+        if j_start == 1:
+            H[cr, 0] = int32(0)
+            Hm[cr, 0] = int32(0)
+            Hs[cr, 0] = np.int64(0)
+        else:
+            H[cr, j_start - 1] = int32(0)
+            Hm[cr, j_start - 1] = int32(0)
+            Hs[cr, j_start - 1] = np.int64(0)
+
+        prev_j_end = min(cols, i + band_width)
+        if j_end > prev_j_end and prev_j_end < cols:
+            H[pr, prev_j_end] = int32(0)
+            E[pr, prev_j_end] = NEG_INF
+            Hm[pr, prev_j_end] = int32(0)
+            Em[pr, prev_j_end] = int32(0)
+            Hs[pr, prev_j_end] = np.int64(0)
+            Es[pr, prev_j_end] = np.int64(0)
+
+        curr_F = NEG_INF
+        curr_Fm = int32(0)
+        curr_Fs = np.int64(0)
+
+        for j in range(j_start, j_end):
+            a_res = seq_a[i - 1]
+            b_res = seq_b[j - 1]
+            is_match = int32(a_res == b_res)
+
+            if a_res < 20 and b_res < 20:
+                s = int32(sub_matrix[a_res, b_res])
+            else:
+                s = int32(-4)
+
+            hprev = H[pr, j - 1]
+            diag = hprev + s
+            diag_m = Hm[pr, j - 1] + is_match
+            if hprev > 0:
+                diag_s = Hs[pr, j - 1]
+            else:
+                diag_s = (np.int64(i) << np.int64(32)) | np.int64(j)
+
+            # E: gap in seq_b (vertical)
+            e_extend = E[pr, j] + gap_extend
+            e_open = H[pr, j] + gap_open
+            if e_extend >= e_open:
+                E[cr, j] = e_extend
+                Em[cr, j] = Em[pr, j]
+                Es[cr, j] = Es[pr, j]
+            else:
+                E[cr, j] = e_open
+                Em[cr, j] = Hm[pr, j]
+                Es[cr, j] = Hs[pr, j]
+
+            # F: gap in seq_a (horizontal)
+            f_extend = curr_F + gap_extend if j > j_start else NEG_INF
+            f_open = H[cr, j - 1] + gap_open
+            if f_extend >= f_open:
+                curr_F = f_extend
+            else:
+                curr_F = f_open
+                curr_Fm = Hm[cr, j - 1]
+                curr_Fs = Hs[cr, j - 1]
+
+            best = int32(0)
+            best_m = int32(0)
+            best_s = np.int64(0)
+            if diag > best:
+                best = diag
+                best_m = diag_m
+                best_s = diag_s
+            if E[cr, j] > best:
+                best = E[cr, j]
+                best_m = Em[cr, j]
+                best_s = Es[cr, j]
+            if curr_F > best:
+                best = curr_F
+                best_m = curr_Fm
+                best_s = curr_Fs
+
+            H[cr, j] = best
+            Hm[cr, j] = best_m
+            Hs[cr, j] = best_s
+
+            if best > max_score:
+                max_score = best
+                max_matches = best_m
+                max_start = best_s
+                max_i = int32(i)
+                max_j = int32(j)
+
+        cr, pr = pr, cr
+
+    if max_score <= 0:
+        return float32(0.0), int32(0), int32(0), int32(0)
+
+    start_a = int32(max_start >> np.int64(32))
+    start_b = int32(max_start & np.int64(0xFFFFFFFF))
+    span_a = max_i - start_a + int32(1)
+    span_b = max_j - start_b + int32(1)
+    identity = float32(max_matches) / float32(shorter)
+    return identity, max_score, span_a, span_b
+
+
+@njit(parallel=True, cache=True)
+def _batch_sw_compact_spans(pairs, flat_sequences, offsets, lengths,
+                            band_width, sub_matrix):
+    """Banded SW for all pairs returning identities, scores and aligned spans.
+
+    Returns ``(sims, scores, span_short, span_long)``; the shorter sequence of
+    each pair is always aligned as ``seq_a`` so the spans match the C kernel.
+    """
+    m = pairs.shape[0]
+    sims = np.empty(m, dtype=np.float32)
+    scores = np.empty(m, dtype=np.int32)
+    span_short = np.empty(m, dtype=np.int32)
+    span_long = np.empty(m, dtype=np.int32)
+
+    for idx in prange(m):
+        i = pairs[idx, 0]
+        j = pairs[idx, 1]
+
+        len_i = lengths[i]
+        len_j = lengths[j]
+
+        if len_i == 0 or len_j == 0:
+            sims[idx] = float32(0.0)
+            scores[idx] = int32(0)
+            span_short[idx] = int32(0)
+            span_long[idx] = int32(0)
+            continue
+
+        seq_i = flat_sequences[offsets[i]:offsets[i] + len_i]
+        seq_j = flat_sequences[offsets[j]:offsets[j] + len_j]
+
+        if len_i <= len_j:
+            identity, score, span_a, span_b = _sw_identity_score_spans(
+                seq_i, len_i, seq_j, len_j, band_width, sub_matrix,
+            )
+        else:
+            identity, score, span_a, span_b = _sw_identity_score_spans(
+                seq_j, len_j, seq_i, len_i, band_width, sub_matrix,
+            )
+        sims[idx] = identity
+        scores[idx] = score
+        span_short[idx] = span_a
+        span_long[idx] = span_b
+
+    return sims, scores, span_short, span_long
+
+
 @njit(parallel=True, cache=True)
 def _batch_align_compact_scored(pairs, flat_sequences, offsets, lengths,
                                 threshold, band_width, sub_matrix):
@@ -1059,6 +1330,9 @@ def compute_pairwise_alignment(
     use_c_sw: bool = False,
     n_threads: int = 4,
     refine_global_margin: float = 0.0,
+    min_coverage: float = 0.0,
+    coverage_mode: str = "both",
+    diag_hints: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute pairwise identity via alignment for candidate pairs.
 
@@ -1080,6 +1354,14 @@ def compute_pairwise_alignment(
         n_threads: Number of threads for C/OpenMP extension.
         refine_global_margin: If > 0 in SW mode, recompute global NW identity
             for SW hits within ``threshold + margin`` before final acceptance.
+        min_coverage: In SW mode, minimum fraction of a sequence that the
+            best local alignment must span for the pair to be accepted
+            (0 disables the check).
+        coverage_mode: ``"both"`` applies ``min_coverage`` to both sequences;
+            ``"shorter"`` applies it to the shorter sequence only.
+        diag_hints: Optional (M,) int32 diagonal offsets (target position
+            minus query position) that centre the SW band per pair.  Only
+            used by the C SW path; ``None`` centres on the main diagonal.
 
     Returns:
         Tuple of:
@@ -1090,6 +1372,7 @@ def compute_pairwise_alignment(
         return np.empty((0, 2), dtype=np.int32), np.empty(0, dtype=np.float32)
 
     # B2: Jaccard pre-filter — discard pairs with near-zero sketch overlap
+    jaccard_mask = None
     if sketches is not None:
         m_before = len(candidate_pairs)
         jaccard_mask = _jaccard_prefilter(candidate_pairs, sketches, threshold)
@@ -1109,6 +1392,10 @@ def compute_pairwise_alignment(
     sort_key = np.minimum(candidate_pairs[:, 0], candidate_pairs[:, 1])
     sort_order = np.argsort(sort_key, kind="mergesort")
     candidate_pairs = candidate_pairs[sort_order]
+    if diag_hints is not None:
+        if sketches is not None and jaccard_mask is not None:
+            diag_hints = diag_hints[jaccard_mask]
+        diag_hints = np.ascontiguousarray(diag_hints[sort_order].astype(np.int32))
 
     # GPU paths require flat_sequences + offsets; build from padded matrix
     # if not provided.  Do this before calibration so the calibration also
@@ -1139,47 +1426,52 @@ def compute_pairwise_alignment(
         return _compute_pairwise_alignment_multi_gpu(
             candidate_pairs, flat_sequences, offsets, lengths,
             threshold, band_width, device,
+            min_coverage=min_coverage, coverage_mode=coverage_mode,
         )
 
     if device != "cpu" and _CUPY_AVAILABLE:
         return _compute_pairwise_alignment_gpu(
             candidate_pairs, flat_sequences, offsets, lengths,
             threshold, band_width, int(device),
+            min_coverage=min_coverage, coverage_mode=coverage_mode,
         )
 
     # SW local alignment path (C/OpenMP or Numba fallback)
     if use_sw and flat_sequences is not None and offsets is not None:
+        len_short = np.minimum(lengths[candidate_pairs[:, 0]], lengths[candidate_pairs[:, 1]])
+        len_long = np.maximum(lengths[candidate_pairs[:, 0]], lengths[candidate_pairs[:, 1]])
+        sims = None
         if use_c_sw:
             _, c_available = _load_c_sw()
             if c_available:
                 _logger.info(f"  Using C/OpenMP SW alignment ({n_threads} threads)")
-                sims, mask = _batch_sw_c(
+                sims, _scores, span_short, span_long = _batch_sw_c_ext(
                     candidate_pairs, flat_sequences, offsets, lengths,
-                    threshold, band_width, BLOSUM62, n_threads=n_threads,
-                )
-                kept_pairs = candidate_pairs[mask]
-                kept_sims = sims[mask]
-                return _refine_borderline_sw_hits(
-                    kept_pairs,
-                    kept_sims,
-                    threshold=threshold,
-                    refine_global_margin=refine_global_margin,
-                    flat_sequences=flat_sequences,
-                    offsets=offsets,
-                    lengths=lengths,
-                    band_width=band_width,
+                    band_width, BLOSUM62, n_threads=n_threads,
+                    diag_hints=diag_hints,
                 )
             else:
                 _logger.warning("  C SW not available, falling back to Numba SW")
 
-        # Numba SW fallback
-        _logger.info("  Using Numba SW local alignment")
-        sims, scores, mask = _batch_sw_compact_scored(
-            candidate_pairs, flat_sequences, offsets, lengths,
-            np.float32(threshold), int32(band_width), BLOSUM62,
-        )
-        # Apply identity threshold (Numba SW mask is score > 0)
-        mask = mask & (sims >= threshold)
+        if sims is None:
+            # Numba SW fallback (identical recurrence and acceptance rule)
+            _logger.info("  Using Numba SW local alignment")
+            sims, _scores, span_short, span_long = _batch_sw_compact_spans(
+                candidate_pairs, flat_sequences, offsets, lengths,
+                int32(band_width), BLOSUM62,
+            )
+
+        mask = sims >= threshold
+        if min_coverage > 0:
+            n_identity = int(np.sum(mask))
+            mask &= _coverage_mask(
+                span_short, span_long, len_short, len_long,
+                min_coverage, coverage_mode,
+            )
+            _logger.info(
+                f"  Coverage filter (>= {min_coverage:.2f}, {coverage_mode}): "
+                f"{n_identity} -> {int(np.sum(mask))} pairs"
+            )
         kept_pairs = candidate_pairs[mask]
         kept_sims = sims[mask]
         return _refine_borderline_sw_hits(
@@ -1222,15 +1514,19 @@ void sw_align_kernel(
     const signed char*   sub_matrix,   /* 20x20 BLOSUM62, row-major */
     float*               sims,
     int*                 mask_out,
+    int*                 span_short_out,
+    int*                 span_long_out,
     int M,
     int max_band_cols,
     int band_width,
     float threshold
 ) {
     /* Each thread's workspace lives in dynamic shared memory.
-       Layout: 8 arrays × max_band_cols ints per thread, packed per-thread.
-       Shared memory is allocated by the host: blockDim.x * 8 * max_band_cols * 4 bytes. */
-    extern __shared__ int smem[];
+       Layout per thread: 8 int arrays (H, E, match counts) followed by
+       4 long long arrays (packed alignment starts), each max_band_cols long.
+       Host allocates blockDim.x * 16 * max_band_cols * 4 bytes. */
+    extern __shared__ long long smem64[];
+    int* smem = (int*)smem64;
 
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
     if (idx >= M) return;
@@ -1240,16 +1536,7 @@ void sw_align_kernel(
     int len_i = lengths[si];
     int len_j = lengths[sj];
 
-    /* B1: Length-ratio pre-filter (mathematically exact).
-       Identity = matches/shorter <= shorter/longer.
-       If shorter/longer < threshold, identity can never reach threshold. */
     int shorter = (len_i < len_j) ? len_i : len_j;
-    int longer  = (len_i > len_j) ? len_i : len_j;
-    if (longer > 0 && (float)shorter / (float)longer < threshold) {
-        sims[idx] = 0.0f;
-        mask_out[idx] = 0;
-        return;
-    }
 
     const unsigned char* seq_a;
     const unsigned char* seq_b;
@@ -1267,6 +1554,8 @@ void sw_align_kernel(
     if (len_a == 0 || len_b == 0) {
         sims[idx] = 0.0f;
         mask_out[idx] = 0;
+        span_short_out[idx] = 0;
+        span_long_out[idx] = 0;
         return;
     }
 
@@ -1288,7 +1577,7 @@ void sw_align_kernel(
     int mbc = 2 * bw + 3;
 
     /* Workspace pointers into shared memory — per-thread, contiguous */
-    int base = threadIdx.x * 8 * max_band_cols;
+    int base = threadIdx.x * 16 * max_band_cols;
     int* Hp  = smem + base;
     int* Hc  = smem + base + max_band_cols;
     int* Ep  = smem + base + 2 * max_band_cols;
@@ -1297,15 +1586,24 @@ void sw_align_kernel(
     int* Hmc = smem + base + 5 * max_band_cols;
     int* Emp = smem + base + 6 * max_band_cols;
     int* Emc = smem + base + 7 * max_band_cols;
+    long long* starts = (long long*)(smem + base + 8 * max_band_cols);
+    long long* Hsp = starts;
+    long long* Hsc = starts + max_band_cols;
+    long long* Esp = starts + 2 * max_band_cols;
+    long long* Esc = starts + 3 * max_band_cols;
 
     /* SW init: all zeros (local alignment — no gap penalties on borders) */
     for (int k = 0; k < mbc; k++) {
         Hp[k] = 0; Ep[k] = NEG_INF; Hmp[k] = 0; Emp[k] = 0;
         Hc[k] = 0; Ec[k] = NEG_INF; Hmc[k] = 0; Emc[k] = 0;
+        Hsp[k] = 0; Hsc[k] = 0; Esp[k] = 0; Esc[k] = 0;
     }
 
     int global_max_score = 0;
     int global_max_matches = 0;
+    long long global_max_start = 0;
+    int global_max_i = 0;
+    int global_max_j = 0;
 
     for (int i = 1; i <= len_a; i++) {
         int j_start = 1;
@@ -1320,6 +1618,7 @@ void sw_align_kernel(
         int bc_left = j_start - i + bw;
         Hc[bc_left] = 0;
         Hmc[bc_left] = 0;
+        Hsc[bc_left] = 0;
 
         /* Right border of prev row */
         int prev_j_end = cols;
@@ -1328,10 +1627,12 @@ void sw_align_kernel(
             int bc_rp = prev_j_end - i + bw + 2;
             Hp[bc_rp] = 0; Ep[bc_rp] = NEG_INF;
             Hmp[bc_rp] = 0; Emp[bc_rp] = 0;
+            Hsp[bc_rp] = 0; Esp[bc_rp] = 0;
         }
 
         int curr_F = NEG_INF;
         int curr_Fm = 0;
+        long long curr_Fs = 0;
 
         unsigned char a_res = seq_a[i - 1];
 
@@ -1348,37 +1649,43 @@ void sw_align_kernel(
             else
                 s = -4;
 
-            /* Diagonal: H(i-1, j-1) -> Hp[bc] */
-            int diag   = Hp[bc] + s;
+            /* Diagonal: H(i-1, j-1) -> Hp[bc]; a new alignment starts here
+               when the predecessor carried no positive score. */
+            int hprev  = Hp[bc];
+            int diag   = hprev + s;
             int diag_m = Hmp[bc] + is_match;
+            long long diag_s = (hprev > 0)
+                ? Hsp[bc]
+                : ((((long long)i) << 32) | (long long)(unsigned int)j);
 
             /* E: vertical gap — H(i-1,j)->Hp[bc+1], E(i-1,j)->Ep[bc+1] */
             int e_ext = Ep[bc+1] + GAP_EXTEND;
             int e_opn = Hp[bc+1] + GAP_OPEN;
-            int e_val, e_m;
-            if (e_ext >= e_opn) { e_val = e_ext; e_m = Emp[bc+1]; }
-            else                { e_val = e_opn; e_m = Hmp[bc+1]; }
-            Ec[bc] = e_val; Emc[bc] = e_m;
+            int e_val, e_m; long long e_s;
+            if (e_ext >= e_opn) { e_val = e_ext; e_m = Emp[bc+1]; e_s = Esp[bc+1]; }
+            else                { e_val = e_opn; e_m = Hmp[bc+1]; e_s = Hsp[bc+1]; }
+            Ec[bc] = e_val; Emc[bc] = e_m; Esc[bc] = e_s;
 
             /* F: horizontal gap — H(i,j-1)->Hc[bc-1] */
             int f_ext = (j > j_start) ? (curr_F + GAP_EXTEND) : NEG_INF;
-            int f_ext_m = curr_Fm;
             int f_opn = Hc[bc-1] + GAP_OPEN;
-            int f_opn_m = Hmc[bc-1];
-            if (f_ext >= f_opn) { curr_F = f_ext; curr_Fm = f_ext_m; }
-            else                { curr_F = f_opn; curr_Fm = f_opn_m; }
+            if (f_ext >= f_opn) { curr_F = f_ext; }
+            else                { curr_F = f_opn; curr_Fm = Hmc[bc-1]; curr_Fs = Hsc[bc-1]; }
 
             /* SW recurrence: max(0, diag, E, F) */
-            int best = 0; int best_m = 0;
-            if (diag > best)  { best = diag;  best_m = diag_m; }
-            if (e_val > best) { best = e_val;  best_m = e_m; }
-            if (curr_F > best) { best = curr_F; best_m = curr_Fm; }
+            int best = 0; int best_m = 0; long long best_s = 0;
+            if (diag > best)   { best = diag;   best_m = diag_m;  best_s = diag_s; }
+            if (e_val > best)  { best = e_val;  best_m = e_m;     best_s = e_s; }
+            if (curr_F > best) { best = curr_F; best_m = curr_Fm; best_s = curr_Fs; }
 
-            Hc[bc] = best; Hmc[bc] = best_m;
+            Hc[bc] = best; Hmc[bc] = best_m; Hsc[bc] = best_s;
 
             if (best > global_max_score) {
                 global_max_score = best;
                 global_max_matches = best_m;
+                global_max_start = best_s;
+                global_max_i = i;
+                global_max_j = j;
             }
         }
 
@@ -1387,16 +1694,25 @@ void sw_align_kernel(
         tmp = Ep; Ep = Ec; Ec = tmp;
         tmp = Hmp; Hmp = Hmc; Hmc = tmp;
         tmp = Emp; Emp = Emc; Emc = tmp;
+        long long* tmp64;
+        tmp64 = Hsp; Hsp = Hsc; Hsc = tmp64;
+        tmp64 = Esp; Esp = Esc; Esc = tmp64;
     }
 
     /* SW result: identity from global max, not final cell */
     if (global_max_score <= 0) {
         sims[idx] = 0.0f;
         mask_out[idx] = 0;
+        span_short_out[idx] = 0;
+        span_long_out[idx] = 0;
     } else {
         float identity = (float)global_max_matches / (float)shorter;
+        int start_a = (int)(global_max_start >> 32);
+        int start_b = (int)(global_max_start & 0xFFFFFFFFLL);
         sims[idx] = identity;
         mask_out[idx] = (identity >= threshold) ? 1 : 0;
+        span_short_out[idx] = global_max_i - start_a + 1;
+        span_long_out[idx] = global_max_j - start_b + 1;
     }
 }
 """
@@ -1410,6 +1726,8 @@ def _compute_pairwise_alignment_multi_gpu(
     threshold: float,
     band_width: int,
     device_str: str,
+    min_coverage: float = 0.0,
+    coverage_mode: str = "both",
 ) -> tuple[np.ndarray, np.ndarray]:
     """Split pairs across multiple GPUs and run in parallel.
 
@@ -1432,6 +1750,7 @@ def _compute_pairwise_alignment_multi_gpu(
         return _compute_pairwise_alignment_gpu(
             pairs_chunk, flat_sequences, offsets, lengths,
             threshold, band_width, device_id,
+            min_coverage=min_coverage, coverage_mode=coverage_mode,
         )
 
     chunks = []
@@ -1463,6 +1782,8 @@ def _compute_pairwise_alignment_gpu(
     threshold: float,
     band_width: int,
     device_id: int,
+    min_coverage: float = 0.0,
+    coverage_mode: str = "both",
 ) -> tuple[np.ndarray, np.ndarray]:
     """GPU-accelerated banded SW local alignment using a CuPy raw kernel.
 
@@ -1500,6 +1821,8 @@ def _compute_pairwise_alignment_gpu(
         d_sub_matrix = cp.asarray(BLOSUM62.ravel())
         d_sims = cp.empty(m, dtype=cp.float32)
         d_mask = cp.empty(m, dtype=cp.int32)
+        d_span_short = cp.empty(m, dtype=cp.int32)
+        d_span_long = cp.empty(m, dtype=cp.int32)
 
         kernel = cp.RawKernel(_SW_ALIGN_KERNEL_CODE, "sw_align_kernel")
 
@@ -1518,7 +1841,7 @@ def _compute_pairwise_alignment_gpu(
             end = min(start + 500_000, m)
             batch_max_bw = int(sorted_bw[end - 1])
             max_band_cols = 2 * batch_max_bw + 3
-            ws_per_pair = 8 * max_band_cols * 4  # bytes
+            ws_per_pair = 16 * max_band_cols * 4  # bytes (8 int + 4 int64 arrays)
 
             # Threads per block: fill shared memory to capacity
             threads = max(1, smem_per_block // ws_per_pair)
@@ -1531,13 +1854,14 @@ def _compute_pairwise_alignment_gpu(
         for bi, (bstart, bend, max_band_cols, threads) in enumerate(batches):
             batch_m = bend - bstart
             blocks = (batch_m + threads - 1) // threads
-            smem_bytes = threads * 8 * max_band_cols * 4
+            smem_bytes = threads * 16 * max_band_cols * 4
 
             kernel(
                 (blocks,), (threads,),
                 (d_pairs[bstart:bend], d_flat_seqs, d_offsets,
                  d_lens, d_sub_matrix,
                  d_sims[bstart:bend], d_mask[bstart:bend],
+                 d_span_short[bstart:bend], d_span_long[bstart:bend],
                  np.int32(batch_m),
                  np.int32(max_band_cols),
                  np.int32(band_width), np.float32(threshold)),
@@ -1550,9 +1874,21 @@ def _compute_pairwise_alignment_gpu(
             f"  GPU alignment: {m} pairs in {len(batches)} batches, device={device_id}"
         )
 
-        d_bool_mask = d_mask.astype(cp.bool_)
-        filtered_pairs = cp.asnumpy(d_pairs[d_bool_mask])
-        filtered_sims = cp.asnumpy(d_sims[d_bool_mask])
+        mask = cp.asnumpy(d_mask).astype(np.bool_)
+        if min_coverage > 0:
+            n_identity = int(np.sum(mask))
+            len_short = np.minimum(lengths[sorted_pairs[:, 0]], lengths[sorted_pairs[:, 1]])
+            len_long = np.maximum(lengths[sorted_pairs[:, 0]], lengths[sorted_pairs[:, 1]])
+            mask &= _coverage_mask(
+                cp.asnumpy(d_span_short), cp.asnumpy(d_span_long),
+                len_short, len_long, min_coverage, coverage_mode,
+            )
+            _logger.info(
+                f"  Coverage filter (>= {min_coverage:.2f}, {coverage_mode}): "
+                f"{n_identity} -> {int(np.sum(mask))} pairs"
+            )
+        filtered_pairs = sorted_pairs[mask]
+        filtered_sims = cp.asnumpy(d_sims)[mask]
 
         return filtered_pairs, filtered_sims
 

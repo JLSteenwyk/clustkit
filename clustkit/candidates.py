@@ -3,6 +3,8 @@
 import numpy as np
 
 from clustkit.kmer_index import (
+    DAYHOFF6_ALPHA,
+    DAYHOFF6_ALPHA_SIZE,
     REDUCED_ALPHA,
     REDUCED_ALPHA_SIZE,
     _batch_score_queries,
@@ -14,6 +16,56 @@ from clustkit.kmer_index import (
 )
 from clustkit.lsh import lsh_candidates
 from clustkit.utils import auto_clustering_lsh_params, logger, timer
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Threshold-aware defaults for the k-mer index candidate generator
+# ──────────────────────────────────────────────────────────────────────
+
+# Alphabet / k-mer size per identity regime, chosen on development data by
+# measuring recall of exhaustively verified edges:
+#   * >= 0.7 identity: exact 5-mers on the full alphabet recover every edge
+#     with the fewest candidates;
+#   * 0.5-0.7: 5-mers on a 9-letter reduced alphabet tolerate conservative
+#     substitutions;
+#   * < 0.5: 4-mers on the reduced alphabet are needed for 30% identity.
+KMER_CANDIDATE_PROFILES = (
+    # (min_threshold, alphabet, k, min_total_hits, min_diag_hits)
+    (0.7, "full", 5, 2, 2),
+    (0.5, "reduced9", 5, 2, 2),
+    (0.0, "reduced9", 4, 2, 2),
+)
+
+# Below this many residues, k-mer prefilters lose sensitivity at low
+# identity, so short sequences are compared exhaustively against every
+# length-compatible sequence instead.  Indexed by clustering mode and
+# identity regime; the cost grows with the number of short sequences.
+SHORT_SEQUENCE_FLOOR = {
+    # mode: ((min_threshold, short_length), ...)
+    "fast": ((0.0, 0),),
+    "balanced": ((0.7, 0), (0.5, 80), (0.0, 150)),
+    "accurate": ((0.7, 0), (0.5, 100), (0.0, 200)),
+}
+
+# Candidates retained per query for each clustering mode.
+KMER_MAX_CANDIDATES = {"fast": 128, "balanced": 256, "accurate": 512}
+
+
+def kmer_candidate_profile(threshold: float):
+    """Return ``(alphabet, k, min_total_hits, min_diag_hits)`` for a threshold."""
+    for min_threshold, alphabet, k, min_total, min_diag in KMER_CANDIDATE_PROFILES:
+        if threshold >= min_threshold:
+            return alphabet, k, min_total, min_diag
+    return KMER_CANDIDATE_PROFILES[-1][1:]
+
+
+def short_sequence_floor(threshold: float, clustering_mode: str = "balanced") -> int:
+    """Return the exhaustive-comparison length cutoff for a threshold and mode."""
+    table = SHORT_SEQUENCE_FLOOR.get(clustering_mode.lower(), SHORT_SEQUENCE_FLOOR["balanced"])
+    for min_threshold, short_length in table:
+        if threshold >= min_threshold:
+            return short_length
+    return table[-1][1]
 
 
 def _pack_upper_triangle(pairs: np.ndarray, num_sequences: int) -> np.ndarray:
@@ -39,6 +91,17 @@ def _unpack_upper_triangle(packed: np.ndarray, num_sequences: int) -> np.ndarray
     return pairs
 
 
+def _remap_alphabet(flat_sequences: np.ndarray, alphabet: str):
+    """Return ``(remapped_flat, alpha_size)`` for a named alphabet."""
+    if alphabet == "full":
+        return flat_sequences, 20
+    if alphabet == "reduced9":
+        return _remap_flat(flat_sequences, REDUCED_ALPHA, len(flat_sequences)), REDUCED_ALPHA_SIZE
+    if alphabet == "dayhoff6":
+        return _remap_flat(flat_sequences, DAYHOFF6_ALPHA, len(flat_sequences)), DAYHOFF6_ALPHA_SIZE
+    raise ValueError(f"Unknown candidate alphabet: {alphabet!r}")
+
+
 def _score_self_index_subset(
     dataset,
     query_ids: np.ndarray,
@@ -54,11 +117,18 @@ def _score_self_index_subset(
     min_total_hits: int,
     min_diag_hits: int,
     diag_bin_width: int,
+    query_flat: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Score a subset of sequences against a self index and return packed pairs."""
+    """Score a subset of sequences against a self index and return packed pairs.
+
+    ``query_flat`` must be encoded in the same alphabet as the index; it
+    defaults to the dataset's full-alphabet encoding, which is only correct
+    for a full-alphabet index.
+    """
     if len(query_ids) == 0:
         return np.empty(0, dtype=np.int64)
 
+    flat = dataset.flat_sequences if query_flat is None else query_flat
     q_offsets = dataset.offsets[query_ids].astype(np.int64)
     q_lengths = dataset.lengths[query_ids].astype(np.int32)
     out_targets = np.empty((len(query_ids), max_cands_per_query), dtype=np.int32)
@@ -69,7 +139,7 @@ def _score_self_index_subset(
     )
 
     _batch_score_queries(
-        dataset.flat_sequences,
+        flat,
         q_offsets,
         q_lengths,
         np.int32(k),
@@ -92,17 +162,12 @@ def _score_self_index_subset(
     if total == 0:
         return np.empty(0, dtype=np.int64)
 
-    pairs = np.empty((total, 2), dtype=np.int32)
-    pos = 0
-    for qi, seq_id in enumerate(query_ids):
-        nc = int(out_counts[qi])
-        if nc == 0:
-            continue
-        pairs[pos:pos + nc, 0] = np.int32(seq_id)
-        pairs[pos:pos + nc, 1] = out_targets[qi, :nc]
-        pos += nc
-
-    return _pack_upper_triangle(pairs[:pos], dataset.num_sequences)
+    rows = np.repeat(query_ids.astype(np.int32), out_counts)
+    cols = np.concatenate([
+        out_targets[qi, :int(nc)] for qi, nc in enumerate(out_counts) if nc > 0
+    ])
+    pairs = np.stack([rows, cols], axis=1)
+    return _pack_upper_triangle(pairs, dataset.num_sequences)
 
 
 def _score_self_spaced_subset(
@@ -192,9 +257,155 @@ def _score_self_spaced_subset(
     return np.concatenate(packed_chunks)
 
 
+def _length_compatible_short_pairs(
+    lengths: np.ndarray,
+    short_length: int,
+    min_length_ratio: float,
+) -> np.ndarray:
+    """Exhaustively pair every sequence shorter than ``short_length`` with all
+    sequences whose length ratio could satisfy the coverage rule.
+
+    Returns packed upper-triangle pairs.
+    """
+    n = len(lengths)
+    if short_length <= 0 or n < 2:
+        return np.empty(0, dtype=np.int64)
+    lengths = lengths.astype(np.int64)
+    short_ids = np.where((lengths > 0) & (lengths < short_length))[0]
+    if len(short_ids) == 0:
+        return np.empty(0, dtype=np.int64)
+
+    order = np.argsort(lengths, kind="mergesort")
+    sorted_lengths = lengths[order]
+    chunks = []
+    for seq_id in short_ids:
+        length = lengths[seq_id]
+        if min_length_ratio > 0:
+            lo = int(np.ceil(length * min_length_ratio))
+            hi = int(np.floor(length / min_length_ratio))
+            start = np.searchsorted(sorted_lengths, lo, side="left")
+            stop = np.searchsorted(sorted_lengths, hi, side="right")
+            partners = order[start:stop]
+        else:
+            partners = order[np.searchsorted(sorted_lengths, 1, side="left"):]
+        partners = partners[partners != seq_id]
+        if len(partners) == 0:
+            continue
+        pairs = np.empty((len(partners), 2), dtype=np.int64)
+        pairs[:, 0] = seq_id
+        pairs[:, 1] = partners
+        chunks.append(_pack_upper_triangle(pairs, n))
+    if not chunks:
+        return np.empty(0, dtype=np.int64)
+    return np.concatenate(chunks)
+
+
+def kmer_index_candidates(
+    dataset,
+    *,
+    threshold: float,
+    alphabet: str | None = None,
+    k: int | None = None,
+    max_cands_per_query: int = 256,
+    phase_a_topk: int = 4000,
+    freq_percentile: float = 99.0,
+    min_total_hits: int | None = None,
+    min_diag_hits: int | None = None,
+    diag_bin_width: int = 10,
+    short_length: int | None = None,
+    min_length_ratio: float = 0.0,
+    clustering_mode: str = "balanced",
+) -> np.ndarray:
+    """Generate clustering candidates from a diagonal-aware k-mer index.
+
+    Every sequence is scored against a self index built on ``alphabet`` with
+    k-mer size ``k``; the ``max_cands_per_query`` targets with the most
+    diagonal-consistent shared k-mers become candidates.  Sequences shorter
+    than ``short_length`` are additionally paired exhaustively with every
+    length-compatible sequence because k-mer prefilters are insensitive for
+    short sequences at low identity.  ``min_length_ratio`` drops pairs whose
+    shorter/longer length ratio makes the coverage rule unsatisfiable.
+
+    Returns an (M, 2) int32 array of unique pairs with i < j.
+    """
+    n = dataset.num_sequences
+    if n < 2:
+        return np.empty((0, 2), dtype=np.int32)
+
+    profile_alphabet, profile_k, profile_total, profile_diag = kmer_candidate_profile(threshold)
+    alphabet = alphabet or profile_alphabet
+    k = k or profile_k
+    min_total_hits = profile_total if min_total_hits is None else min_total_hits
+    min_diag_hits = profile_diag if min_diag_hits is None else min_diag_hits
+    if short_length is None:
+        short_length = short_sequence_floor(threshold, clustering_mode)
+
+    logger.info(
+        f"  K-mer candidates: alphabet={alphabet} k={k} "
+        f"max_cands={max_cands_per_query} short_floor<{short_length} "
+        f"min_length_ratio={min_length_ratio:.2f}"
+    )
+
+    flat, alpha_size = _remap_alphabet(dataset.flat_sequences, alphabet)
+    with timer("Phase 2: K-mer index candidate generation"):
+        kmer_offsets, kmer_entries, kmer_freqs = build_kmer_index(
+            flat, dataset.offsets, dataset.lengths, k, "protein", alpha_size=alpha_size,
+        )
+        packed = [
+            _score_self_index_subset(
+                dataset,
+                np.arange(n, dtype=np.int64),
+                kmer_offsets,
+                kmer_entries,
+                kmer_freqs,
+                k=k,
+                alpha_size=alpha_size,
+                max_cands_per_query=max_cands_per_query,
+                phase_a_topk=phase_a_topk,
+                freq_percentile=freq_percentile,
+                min_total_hits=min_total_hits,
+                min_diag_hits=min_diag_hits,
+                diag_bin_width=diag_bin_width,
+                query_flat=flat,
+            )
+        ]
+        n_index = len(packed[0])
+        if short_length > 0:
+            floor_pairs = np.unique(
+                _length_compatible_short_pairs(dataset.lengths, short_length, min_length_ratio)
+            )
+            if len(floor_pairs):
+                packed.append(floor_pairs)
+                logger.info(
+                    f"  Short-sequence floor: {len(floor_pairs)} exhaustive pairs "
+                    f"for sequences < {short_length} residues"
+                )
+
+    packed = [arr for arr in packed if len(arr)]
+    if not packed:
+        return np.empty((0, 2), dtype=np.int32)
+    union = np.unique(np.concatenate(packed))
+    pairs = _unpack_upper_triangle(union, n)
+
+    if min_length_ratio > 0 and len(pairs):
+        len_a = dataset.lengths[pairs[:, 0]].astype(np.float64)
+        len_b = dataset.lengths[pairs[:, 1]].astype(np.float64)
+        ratio = np.minimum(len_a, len_b) / np.maximum(np.maximum(len_a, len_b), 1.0)
+        keep = ratio >= min_length_ratio
+        if not np.all(keep):
+            logger.info(
+                f"  Length-ratio prefilter (>= {min_length_ratio:.2f}): "
+                f"{len(pairs)} -> {int(keep.sum())} pairs"
+            )
+            pairs = pairs[keep]
+
+    logger.info(f"  K-mer index candidates: {n_index} indexed, {len(pairs)} total pairs")
+    return pairs
+
+
 def clustering_candidates(
     dataset,
-    sketches: np.ndarray,
+    sketches: np.ndarray | None,
     *,
     threshold: float,
     sensitivity: str,
@@ -213,8 +424,41 @@ def clustering_candidates(
     reduced_k: int = 5,
     spaced_seed: str = "110011",
     spaced_max_query_length: int = 2048,
+    kmer_alphabet: str | None = None,
+    kmer_k: int | None = None,
+    kmer_max_cands: int = 256,
+    kmer_short_length: int | None = None,
+    kmer_min_length_ratio: float = 0.0,
+    clustering_mode: str = "balanced",
 ) -> np.ndarray:
-    """Generate clustering candidates using LSH or an LSH+k-mer hybrid."""
+    """Generate clustering candidates.
+
+    ``strategy`` selects the generator:
+
+    * ``"kmer"`` – diagonal-aware k-mer index over all sequences plus an
+      exhaustive floor for short sequences (default for alignment mode).
+    * ``"lsh"`` – MinHash LSH buckets only.
+    * ``"hybrid"`` – LSH plus reduced-alphabet augmentation for sequences
+      with few LSH candidates.
+    """
+    if strategy == "kmer" and mode == "protein":
+        return kmer_index_candidates(
+            dataset,
+            threshold=threshold,
+            alphabet=kmer_alphabet,
+            k=kmer_k,
+            max_cands_per_query=kmer_max_cands,
+            phase_a_topk=augment_phase_a_topk,
+            freq_percentile=augment_freq_percentile,
+            diag_bin_width=augment_diag_bin_width,
+            short_length=kmer_short_length,
+            min_length_ratio=kmer_min_length_ratio,
+            clustering_mode=clustering_mode,
+        )
+
+    if sketches is None:
+        raise ValueError("LSH candidate strategies require sketches")
+
     lsh_params = auto_clustering_lsh_params(threshold, sensitivity, k=k_lsh)
     logger.info(
         f"  LSH params: {lsh_params['num_tables']} tables, "
@@ -281,6 +525,7 @@ def clustering_candidates(
                 min_total_hits=augment_min_total_hits,
                 min_diag_hits=augment_min_diag_hits,
                 diag_bin_width=augment_diag_bin_width,
+                query_flat=red_flat,
             )
         )
 

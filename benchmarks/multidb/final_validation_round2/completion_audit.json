@@ -1,0 +1,67 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": true,
+  "mean_family_f1_delta": 0.0386860318439534,
+  "family_bootstrap_ci95": [
+    0.03606373094328181,
+    0.041321054536997956
+  ],
+  "mean_pairwise_precision_delta": 0.0792511684292252,
+  "worst_cell_macro_f1_delta": -0.0025994006242197054,
+  "tigrfam_worst_macro_f1_delta": -0.0012554543716583044,
+  "tigrfam_regression_guardrail_pass": true,
+  "tigrfam_deltas": {
+    "clustkit/0.3:tax_class": {
+      "macro_f1_delta": 0.027470007614490963,
+      "ami_delta": 0.16117631483679834
+    },
+    "clustkit/0.3:tax_family": {
+      "macro_f1_delta": 0.0073579942652348025,
+      "ami_delta": 0.11748595272455253
+    },
+    "clustkit/0.3:tax_genus": {
+      "macro_f1_delta": 0.002089089293449583,
+      "ami_delta": 0.08122937906778507
+    },
+    "clustkit/0.5:tax_class": {
+      "macro_f1_delta": 0.02688074111006858,
+      "ami_delta": 0.0243357592387331
+    },
+    "clustkit/0.5:tax_family": {
+      "macro_f1_delta": 0.01376102907157735,
+      "ami_delta": 0.01999846094388774
+    },
+    "clustkit/0.5:tax_genus": {
+      "macro_f1_delta": 0.0058497217641060514,
+      "ami_delta": 0.013837195909297162
+    },
+    "clustkit/0.7:tax_class": {
+      "macro_f1_delta": -0.0012554543716583044,
+      "ami_delta": -0.00631212868525971
+    },
+    "clustkit/0.7:tax_family": {
+      "macro_f1_delta": 0.0009417891688066338,
+      "ami_delta": -0.0025115488803778563
+    },
+    "clustkit/0.7:tax_genus": {
+      "macro_f1_delta": -4.3761121784891e-06,
+      "ami_delta": -0.002250508727618561
+    },
+    "clustkit/0.9:tax_class": {
+      "macro_f1_delta": 0.0006008087895830044,
+      "ami_delta": 0.0008138173968837425
+    },
+    "clustkit/0.9:tax_family": {
+      "macro_f1_delta": 0.001293799898734918,
+      "ami_delta": 0.001547332567161941
+    },
+    "clustkit/0.9:tax_genus": {
+      "macro_f1_delta": 0.0014439302634716433,
+      "ami_delta": 0.0019238491782050948
+    }
+  },
+  "tests": "============================= 156 passed in 3.04s ==============================",
+  "git_diff_check_passed": true,
+  "baseline_source": "benchmarks/multidb/baseline_round2 (commit 3879b88)"
+}

@@ -33,12 +33,13 @@
     </p>
 </p>
 
-ClustKIT is a bioinformatics tool for protein sequence clustering. It combines MinHash sketching, locality-sensitive hashing (LSH), banded Smith-Waterman alignment with BLOSUM62 scoring, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
+ClustKIT is a bioinformatics tool for protein sequence clustering. It combines a diagonal-aware k-mer index for candidate generation, banded Smith-Waterman alignment with BLOSUM62 scoring, coverage-aware edge acceptance, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
 
 ## Features
 
 - **Accurate at low identity**: Smith-Waterman alignment with BLOSUM62 scoring and Leiden graph partitioning produce well-connected clusters, especially at thresholds below 50%
-- **Fast**: Multi-stage filtering (LSH + Jaccard pre-filter + length-ratio filter) eliminates >98% of candidate pairs before alignment
+- **Architecture-aware**: pairs are linked only when the alignment covers most of both sequences (80% below 50% identity, 70% above, by default), so proteins that merely share one domain, and short fragments, do not merge; `--coverage-mode shorter` keeps fragments with their full-length parents
+- **Fast**: A k-mer index with diagonal scoring ranks candidates per sequence, and a length-ratio filter removes pairs that cannot satisfy the coverage rule before alignment
 - **Scalable**: C/OpenMP alignment kernel with configurable thread count; optional GPU acceleration via CuPy
 - **Flexible clustering**: Threshold-aware automatic partitioning, Leiden community detection, connected components, or greedy
 
@@ -71,6 +72,9 @@ clustkit -i proteins.fasta -o output/ -t 0.5 --threads 8
 # Use connected components instead of Leiden
 clustkit -i proteins.fasta -o output/ -t 0.7 --cluster-method connected --threads 4
 
+# Fragment-tolerant clustering: require coverage of the shorter sequence only
+clustkit -i proteins.fasta -o output/ -t 0.9 --coverage-mode shorter --threads 4
+
 # GPU-accelerated alignment
 clustkit -i proteins.fasta -o output/ -t 0.3 --device 0 --threads 8
 ```
@@ -86,11 +90,11 @@ Output files:
 ClustKIT clusters sequences through six phases:
 
 1. **Read** — Parse FASTA/FASTQ, integer-encode sequences
-2. **Sketch** — MinHash bottom-s sketches with adaptive k-mer size
-3. **LSH** — Locality-sensitive hashing to find candidate pairs
-4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring, affine gap penalties, length-ratio and Jaccard pre-filters
+2. **Index** — Build a k-mer index over all sequences (exact 5-mers at ≥70% identity, reduced-alphabet 5-mers at 50–70%, reduced-alphabet 4-mers below 50%)
+3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers; compare short sequences exhaustively against length-compatible sequences
+4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring and affine gap penalties; accept pairs whose identity (identical residues / shorter length) reaches the threshold and whose alignment spans ≥80% (below 50% identity) or ≥70% (otherwise) of both sequences
 5. **Graph** — Sparse similarity graph construction
-6. **Cluster** — Leiden community detection (default), connected components, or greedy
+6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity, connected components in between (or an explicit method)
 
 ## CLI reference
 
@@ -109,11 +113,13 @@ clustkit   Cluster sequences by identity threshold
 | `--device` | `cpu`, `auto`, or GPU device ID (e.g., `0`) | `cpu` |
 | `--cluster-method` | `auto` (default), `leiden`, `connected`, or `greedy` | `auto` |
 | `--alignment` | `align` (SW, accurate) or `kmer` (fast) | `align` |
+| `--min-coverage` | Minimum fraction of sequence length the alignment must span (0 disables) | 0.8 below 50% identity, 0.7 otherwise |
+| `--coverage-mode` | Apply `--min-coverage` to `both` sequences or the `shorter` one only | `both` |
 | `--borderline-refinement` | Recover and globally confirm borderline alignment pairs | off |
-| `--clustering-mode` | Presets: `balanced`, `accurate`, or `fast` | `balanced` |
-| `--sensitivity` | LSH sensitivity: `low`, `medium`, `high` | per mode |
-| `--sketch-size` | MinHash sketch size | 128 |
-| `-k, --kmer-size` | K-mer size for sketching | 5 |
+| `--clustering-mode` | Presets: `balanced`, `accurate`, or `fast` (candidates per sequence and short-sequence exhaustive floor) | `balanced` |
+| `--sensitivity` | LSH sensitivity for `--alignment kmer`: `low`, `medium`, `high` | per mode |
+| `--sketch-size` | MinHash sketch size for `--alignment kmer` | 128 |
+| `-k, --kmer-size` | K-mer size for sketching (`--alignment kmer`) | 5 |
 | `--representative` | `longest`, `centroid`, or `most_connected` | `longest` |
 | `--format` | Output format: `tsv` or `cdhit` | `tsv` |
 | `--plot` | Generate cluster size distribution plot | off |
