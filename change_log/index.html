@@ -112,6 +112,12 @@ re-examined recursively (<code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code>,
 <code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code> and <code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code> expose the remaining
 rules; <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> restores plain connected components.</p></li>
+<li><p>At 50% identity and above, candidates ranked beyond the per-sequence budget
+are kept, up to a ceiling (1024 in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode), when their diagonal
+k-mer score reaches 8 shared k-mers, and the k-mer frequency filter moved
+from the 99th to the 99.9th percentile. Dense families (hundreds of true neighbours per
+sequence) previously lost up to a fifth of their true pairs at 50% identity
+and 4% at 70%; diverse inputs gain at most a few percent more candidates.</p></li>
 <li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
 (exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
 4-mers below 50%) plus exhaustive comparison of short sequences, replacing

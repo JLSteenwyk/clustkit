@@ -187,7 +187,18 @@ input. Shared k-mers that fall on a consistent alignment diagonal rank the
 targets, and the best-scoring targets per query become alignment candidates. The
 alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
 identity and above, 5-mers on a 9-letter reduced alphabet between 50% and 70%,
-and reduced-alphabet 4-mers below 50%.</p>
+and reduced-alphabet 4-mers below 50%. K-mers above the 99.9th percentile of
+index frequency are skipped when scoring.</p>
+<p>The per-sequence candidate budget (256 in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode) can saturate in
+dense families, where one sequence has several hundred true neighbours at the
+threshold. Targets ranked beyond the budget are therefore still kept, up to a
+ceiling (1024 in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode), when their diagonal k-mer score reaches 8
+shared k-mers. This applies at 50% identity and above; below 50% the extension is
+off, because the extra true edges it finds inside dense families make the
+low-identity Leiden partition coarser and taxonomically mixed while curated
+families gain almost nothing. On diverse inputs candidates beyond the budget score
+at chance level and are not extended, so the cost stays with the dense inputs
+that need it.</p>
 <p>K-mer prefilters lose sensitivity for short sequences at low identity, so
 sequences below a mode-dependent length (150 residues below 50% identity and 80
 residues between 50% and 70% in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode) are compared exhaustively
@@ -203,12 +214,14 @@ how many k-mer index candidates are kept per sequence and the short-sequence
 length below which sequences are compared exhaustively. In <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>
 mode the presets configure sketch size and LSH sensitivity instead.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code> – 256 candidates per sequence; exhaustive comparison below 150
-residues under 50% identity and below 80 residues between 50% and 70% (default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">accurate</span></code> – 512 candidates per sequence; exhaustive comparison below 200 and
-100 residues respectively. Slower.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fast</span></code> – 128 candidates per sequence and no exhaustive short-sequence
-comparison. Lower sensitivity for short sequences at low thresholds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code> – 256 candidates per sequence, extended to 1024 for targets with
+strong k-mer evidence; exhaustive comparison below 150 residues under 50%
+identity and below 80 residues between 50% and 70% (default)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">accurate</span></code> – 512 candidates per sequence, extended to 2048; exhaustive
+comparison below 200 and 100 residues respectively. Slower.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fast</span></code> – 128 candidates per sequence, extended to 256, and no exhaustive
+short-sequence comparison. Lower sensitivity for short sequences at low
+thresholds.</p></li>
 </ul>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--clustering-mode<span class="w"> </span>accurate
 </pre></div>
