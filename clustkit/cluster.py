@@ -103,6 +103,35 @@ def cluster_greedy(
     return labels
 
 
+def cluster_connected_refined(
+    graph: sparse.csr_matrix,
+    min_component_size: int = 100,
+    resolution: float = 1.0,
+    seed: int = 42,
+) -> np.ndarray:
+    """Connected components, with Leiden applied inside large components only.
+
+    Small components are kept intact (transitive linkage recovers sparse
+    families), while components with more than ``min_component_size`` members
+    are partitioned with Leiden so that chains joining distinct groups are
+    broken.
+    """
+    labels = cluster_connected_components(graph).astype(np.int64)
+    sizes = np.bincount(labels)
+    large = np.where(sizes > min_component_size)[0]
+    if len(large) == 0:
+        return labels.astype(np.int32)
+    next_label = int(labels.max()) + 1
+    for component in large:
+        members = np.where(labels == component)[0]
+        sub = graph[members][:, members].tocsr()
+        sub_labels = _leiden_clustering(sub, resolution=resolution, seed=seed)
+        labels[members] = next_label + sub_labels
+        next_label += int(sub_labels.max()) + 1
+    _, labels = np.unique(labels, return_inverse=True)
+    return labels.astype(np.int32)
+
+
 def resolve_cluster_method(method: str, threshold: float) -> str:
     """Resolve automatic graph partitioning for an identity threshold."""
     if method != "auto":
@@ -122,7 +151,8 @@ def cluster_sequences(
 
     Args:
         graph: (N, N) sparse CSR similarity graph.
-        method: "connected", "greedy", or "leiden".
+        method: "connected", "greedy", "leiden", or "refined" (connected
+            components with Leiden inside components of more than 100 members).
         lengths: Sequence lengths (required for greedy method).
         resolution: Leiden resolution parameter (ignored by other methods).
 
@@ -137,5 +167,7 @@ def cluster_sequences(
         return cluster_greedy(graph, lengths)
     elif method == "leiden":
         return _leiden_clustering(graph, resolution=resolution)
+    elif method == "refined":
+        return cluster_connected_refined(graph, resolution=resolution)
     else:
         raise ValueError(f"Unknown clustering method: {method}")

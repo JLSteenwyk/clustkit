@@ -119,7 +119,34 @@ def test_min_coverage_default_is_threshold_aware():
 
     assert resolve_min_coverage(0.3) == LOW_IDENTITY_MIN_COVERAGE
     assert resolve_min_coverage(0.5) == HIGH_IDENTITY_MIN_COVERAGE
+    assert resolve_min_coverage(0.7) == HIGH_IDENTITY_MIN_COVERAGE
     assert resolve_min_coverage(0.9) == HIGH_IDENTITY_MIN_COVERAGE
     assert LOW_IDENTITY_MIN_COVERAGE > HIGH_IDENTITY_MIN_COVERAGE > 0.5
     assert resolve_min_coverage(0.3, 0.0) == 0.0
     assert resolve_min_coverage(0.9, 0.95) == 0.95
+
+
+def test_cli_identity_mode_option(tmp_path):
+    import json
+
+    from typer.testing import CliRunner
+
+    from clustkit.cli import app
+
+    fasta = tmp_path / "in.fasta"
+    fasta.write_text(
+        ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
+        ">b\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQA\n"
+    )
+    bad = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o1"), "--identity-mode", "longer"])
+    assert bad.exit_code != 0 and "identity-mode" in bad.output
+    out = tmp_path / "o2"
+    good = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(out), "-t", "0.9", "--identity-mode", "alignment"])
+    assert good.exit_code == 0, good.output
+    info = json.loads((out / "run_info.json").read_text())
+    assert info["parameters"]["identity_mode"] == "alignment"
+    assert info["parameters"]["min_coverage"] == "0.7"
+    default = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o3"), "-t", "0.9"])
+    assert default.exit_code == 0, default.output
+    assert json.loads((tmp_path / "o3" / "run_info.json").read_text())["parameters"]["identity_mode"] == "shorter"
+    assert info["num_clusters"] == 1

@@ -1,0 +1,68 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": true,
+  "mean_family_f1_delta": 0.0012937253008764539,
+  "family_bootstrap_ci95": [
+    0.0008667070106174809,
+    0.001760110772121779
+  ],
+  "mean_pairwise_precision_delta": 0.006710954556975113,
+  "worst_cell_macro_f1_delta": 0.0,
+  "tigrfam_worst_macro_f1_delta": 0.0,
+  "tigrfam_regression_guardrail_pass": true,
+  "tigrfam_outputs_identical_to_baseline": true,
+  "tigrfam_deltas": {
+    "clustkit/0.3:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.3:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.3:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.5:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.5:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.5:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.7:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.7:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.7:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.9:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.9:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.9:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    }
+  },
+  "tests": "============================= 161 passed in 3.03s ==============================",
+  "git_diff_check_passed": true,
+  "baseline_source": "benchmarks/multidb/baseline_round3 (commit b184041, round-2 candidate)"
+}

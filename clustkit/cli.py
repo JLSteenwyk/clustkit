@@ -9,7 +9,9 @@ from clustkit import __version__
 from clustkit.clustering_mode import (
     COVERAGE_MODES,
     DEFAULT_COVERAGE_MODE,
+    DEFAULT_IDENTITY_MODE,
     HIGH_IDENTITY_MIN_COVERAGE,
+    IDENTITY_MODES,
     LOW_IDENTITY_MIN_COVERAGE,
     resolve_clustering_mode,
 )
@@ -78,6 +80,13 @@ def main(
         min=0.0,
         max=1.0,
     ),
+    identity_mode: str = typer.Option(
+        DEFAULT_IDENTITY_MODE,
+        "--identity-mode",
+        help="Identity denominator: 'shorter' divides identical residues by the "
+             "shorter sequence length (CD-HIT convention, default); 'alignment' "
+             "divides by alignment columns including gaps (BLAST/MMseqs2 convention).",
+    ),
     coverage_mode: str = typer.Option(
         DEFAULT_COVERAGE_MODE,
         "--coverage-mode",
@@ -106,7 +115,9 @@ def main(
     cluster_method: str = typer.Option(
         "auto",
         "--cluster-method",
-        help="Clustering method: 'auto' (default), 'leiden', 'connected', or 'greedy'.",
+        help="Clustering method: 'auto' (default), 'leiden', 'connected', 'greedy', "
+             "or 'refined' (connected components with Leiden inside components of "
+             "more than 100 members).",
     ),
     representative: str = typer.Option(
         "longest",
@@ -164,6 +175,11 @@ def main(
         raise typer.BadParameter(
             f"--coverage-mode must be one of {', '.join(COVERAGE_MODES)}."
         )
+    identity_mode = identity_mode.lower()
+    if identity_mode not in IDENTITY_MODES:
+        raise typer.BadParameter(
+            f"--identity-mode must be one of {', '.join(IDENTITY_MODES)}."
+        )
 
     config = {
         "input": input,
@@ -176,6 +192,7 @@ def main(
         "refine_global_margin": 0.1 if borderline_refinement else 0.0,
         "min_coverage": min_coverage,
         "coverage_mode": coverage_mode,
+        "identity_mode": identity_mode,
         "sketch_size": sketch_size,
         "kmer_size": kmer_size,
         "sensitivity": sensitivity,

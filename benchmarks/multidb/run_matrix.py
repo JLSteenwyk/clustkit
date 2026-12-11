@@ -35,7 +35,8 @@ def cdhit_word_length(threshold):
     return None
 
 
-def command_for(method, input_path, output, threshold, threads, borderline, coverage=None):
+def command_for(method, input_path, output, threshold, threads, borderline, coverage=None,
+                clustkit_args=None):
     if method == "clustkit":
         command = [
             sys.executable, "-c", CLUSTKIT_ENTRYPOINT,
@@ -46,6 +47,8 @@ def command_for(method, input_path, output, threshold, threads, borderline, cove
         ]
         if borderline:
             command.append("--borderline-refinement")
+        if clustkit_args:
+            command.extend(clustkit_args)
         return command, output / "clusters.tsv"
     if method == "cd-hit":
         command = [
@@ -75,7 +78,7 @@ def write_json(path, value):
 
 def run_one(method, input_path, truth_path, output, suite, threshold, label_columns,
             threads, borderline, force, multidomain, annotation_consistency,
-            threshold_reference, min_coverage, coverage=None):
+            threshold_reference, min_coverage, coverage=None, clustkit_args=None):
     run_dir = output / method / str(threshold)
     run_dir.mkdir(parents=True, exist_ok=True)
     metadata_path = run_dir / "run.json"
@@ -112,7 +115,7 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
 
     command, assignments_path = command_for(
         method, input_path.resolve(), run_dir.resolve(), threshold, threads, borderline,
-        coverage,
+        coverage, clustkit_args,
     )
     repository_root = Path(__file__).parents[2].resolve()
     clustkit_source = Path(os.environ.get(
@@ -133,11 +136,12 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
         "threshold_reference": str(threshold_reference) if threshold_reference else None,
         "min_coverage": min_coverage,
         "competitor_coverage": coverage,
+        "clustkit_extra_args": list(clustkit_args) if (method == "clustkit" and clustkit_args) else None,
         "clustkit_coverage_semantics": (
             "local-SW identity = identical residues / shorter sequence length; "
             "pairs accepted only when the alignment spans >= 80% (threshold < 0.5) "
-            "or >= 70% (threshold >= 0.5) of both sequences "
-            "(threshold-aware --min-coverage default, --coverage-mode both)"
+            "or >= 70% (threshold >= 0.5) of both sequences and, for shorter "
+            "sequences < 60 residues, scores >= 20 bits (round-3 defaults)"
             if method == "clustkit" else None
         ),
         "status": "running",
@@ -268,8 +272,13 @@ def main():
     parser.add_argument("--min-coverage", type=float, default=0.8)
     parser.add_argument("--coverage", type=float)
     parser.add_argument("--force", action="store_true")
+    parser.add_argument(
+        "--clustkit-args", default="",
+        help="Extra ClustKIT CLI arguments for experiments, e.g. '--cluster-method refined'",
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    clustkit_args = args.clustkit_args.split() if args.clustkit_args else None
 
     results = []
     failures = []
@@ -281,7 +290,7 @@ def main():
                     threshold, args.label_columns, args.threads,
                     args.borderline_refinement, args.force, args.multidomain,
                     args.annotation_consistency, args.threshold_reference,
-                    args.min_coverage, args.coverage,
+                    args.min_coverage, args.coverage, clustkit_args,
                 )
                 results.append(result)
                 print(json.dumps(result), flush=True)

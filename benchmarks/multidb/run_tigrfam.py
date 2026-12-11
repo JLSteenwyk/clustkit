@@ -64,7 +64,9 @@ def main():
     parser.add_argument("--borderline-refinement", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--seed", type=int, default=411)
+    parser.add_argument("--clustkit-args", default="")
     args = parser.parse_args()
+    clustkit_args = args.clustkit_args.split() if args.clustkit_args else None
 
     family_dirs = sorted(path for path in (args.data / args.split).iterdir() if path.is_dir())
     if args.families:
@@ -86,6 +88,7 @@ def main():
                         f"tigrfam_{args.split}/{family_dir.name}", threshold,
                         LABEL_COLUMNS, args.threads, args.borderline_refinement,
                         args.force, False, False, None, 0.8, args.coverage,
+                        clustkit_args,
                     )
                     print(json.dumps({"family": family_dir.name, **result}), flush=True)
                 except Exception as exc:

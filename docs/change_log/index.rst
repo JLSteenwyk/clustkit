@@ -11,9 +11,18 @@ Change log
 - Coverage-aware edge acceptance: pairs are linked only when the best local
   alignment spans at least ``--min-coverage`` of both sequences (default 0.8
   below 50% identity, 0.7 at 50% and above); ``--coverage-mode shorter`` keeps
-  fragments with their full-length parents.
-  This removes spurious merges between short sequences and between multi-domain
-  proteins that share one domain.
+  fragments with their full-length parents. This removes spurious merges
+  between short sequences and between multi-domain proteins that share one
+  domain.
+- Pairs whose shorter sequence is under 60 residues must also reach 20 bits
+  (BLOSUM62 11/1 Karlin-Altschul statistics), which removes chance alignments
+  between short peptides at low thresholds.
+- ``--identity-mode alignment`` offers identity over alignment columns
+  including gaps (BLAST/MMseqs2 convention) as an alternative to the default
+  CD-HIT-style identity over the shorter sequence.
+- ``--cluster-method refined`` applies Leiden only inside connected components
+  with more than 100 members, for taxonomy-level resolution of very large
+  families; it splits large curated families and is not the default.
 - Candidate generation now uses a diagonal-aware k-mer index over all sequences
   (exact 5-mers at >=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
   4-mers below 50%) plus exhaustive comparison of short sequences, replacing

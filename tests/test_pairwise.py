@@ -195,6 +195,10 @@ class TestCoverageAwareAcceptance:
         # Fragment is fully covered; its parent is not.
         assert nb[2][1] == 70 and nb[3][1] == 70
         assert nb[0][0] == pytest.approx(130 / 160, abs=0.02)
+        # An ungapped identical fragment: matches == columns == span.
+        assert nb[4][1] == 70 and nb[5][1] == 70
+        # Column identity of the mutated full-length pair stays close to 130/160.
+        assert nb[4][0] / nb[5][0] == pytest.approx(130 / 160, abs=0.03)
         _, available = pw._load_c_sw()
         if not available:
             pytest.skip("C SW extension not built")
@@ -222,18 +226,21 @@ class TestCoverageAwareAcceptance:
         dataset = self._dataset(tmp_path, records)
         pairs = np.array([[0, 1], [0, 2], [0, 3], [1, 2]], dtype=np.int32)
 
-        def run(min_coverage, coverage_mode):
+        def run(min_coverage, coverage_mode, identity_mode="shorter"):
             kept, sims = compute_pairwise_alignment(
                 pairs, None, dataset.lengths, 0.9, band_width=100, device="cpu",
                 mode="protein", flat_sequences=dataset.flat_sequences,
                 offsets=dataset.offsets, use_sw=True, use_c_sw=use_c, n_threads=1,
                 min_coverage=min_coverage, coverage_mode=coverage_mode,
+                identity_mode=identity_mode,
             )
             return {tuple(p) for p in kept.tolist()}
 
         assert run(0.0, "both") == {(0, 1), (0, 2), (1, 2)}
         assert run(0.8, "shorter") == {(0, 1), (0, 2), (1, 2)}
         assert run(0.8, "both") == set()
+        assert run(0.0, "both", "alignment") == {(0, 1), (0, 2), (1, 2)}
+        assert run(0.8, "both", "alignment") == set()
         # A near-identical full-length pair still passes bidirectional coverage.
         copy = list(base)
         for pos in rng.choice(200, size=10, replace=False):
@@ -246,3 +253,78 @@ class TestCoverageAwareAcceptance:
             use_sw=True, use_c_sw=use_c, n_threads=1, min_coverage=0.8, coverage_mode="both",
         )
         assert len(kept) == 1 and sims[0] >= 0.9
+
+
+class TestIdentityModesAndBitFloor:
+    ALPHABET = "ACDEFGHIKLMNPQRSTVWY"
+
+    def test_alignment_identity_definitions(self):
+        from clustkit.pairwise import _alignment_identity, _bit_scores
+
+        matches = np.array([90, 90], dtype=np.int32)
+        columns = np.array([100, 120], dtype=np.int32)
+        len_short = np.array([100, 100], dtype=np.int32)
+        np.testing.assert_allclose(
+            _alignment_identity(matches, columns, len_short, "alignment"), [0.9, 0.75]
+        )
+        np.testing.assert_allclose(
+            _alignment_identity(matches, columns, len_short, "shorter"), [0.9, 0.9]
+        )
+        with pytest.raises(ValueError):
+            _alignment_identity(matches, columns, len_short, "longer")
+        bits = _bit_scores(np.array([0, 50], dtype=np.int32))
+        assert bits[1] > bits[0] and bits[1] == pytest.approx((0.267 * 50 + 3.194) / 0.6931, abs=0.05)
+
+    def test_gapped_pair_differs_between_modes(self, tmp_path):
+        rng = np.random.default_rng(21)
+        base = "".join(self.ALPHABET[i] for i in rng.integers(0, 20, size=200))
+        # Insert a 40-residue segment in the middle: identical residues but
+        # 40 gap columns, so column identity drops below 0.9 while
+        # shorter-length identity stays 1.0.
+        insert = "".join(self.ALPHABET[i] for i in rng.integers(0, 20, size=40))
+        gapped = base[:100] + insert + base[100:]
+        path = tmp_path / "gap.fasta"
+        path.write_text(f">base\n{base}\n>gapped\n{gapped}\n")
+        dataset = read_sequences(path, "protein")
+        pairs = np.array([[0, 1]], dtype=np.int32)
+
+        def run(identity_mode):
+            kept, sims = compute_pairwise_alignment(
+                pairs, None, dataset.lengths, 0.9, band_width=100, device="cpu",
+                mode="protein", flat_sequences=dataset.flat_sequences,
+                offsets=dataset.offsets, use_sw=True, use_c_sw=False, n_threads=1,
+                min_coverage=0.8, coverage_mode="both", identity_mode=identity_mode,
+            )
+            return len(kept), (float(sims[0]) if len(sims) else None)
+
+        n_short, sim_short = run("shorter")
+        n_align, sim_align = run("alignment")
+        assert n_short == 1 and sim_short == pytest.approx(1.0)
+        assert n_align == 0  # 200 matches over 240 columns = 0.83 < 0.9
+
+    def test_short_sequence_bit_floor(self, tmp_path):
+        rng = np.random.default_rng(4)
+        a = "".join(self.ALPHABET[i] for i in rng.integers(0, 20, size=30))
+        # A weakly similar short pair: 10 of 30 residues identical (33%).
+        b = list("".join(self.ALPHABET[i] for i in rng.integers(0, 20, size=30)))
+        for pos in range(0, 30, 3):
+            b[pos] = a[pos]
+        path = tmp_path / "short.fasta"
+        path.write_text(f">a\n{a}\n>b\n{''.join(b)}\n")
+        dataset = read_sequences(path, "protein")
+        pairs = np.array([[0, 1]], dtype=np.int32)
+        common = dict(
+            band_width=0, device="cpu", mode="protein", flat_sequences=dataset.flat_sequences,
+            offsets=dataset.offsets, use_sw=True, use_c_sw=False, n_threads=1,
+            min_coverage=0.0, coverage_mode="both", identity_mode="shorter",
+        )
+        kept_no_floor, _ = compute_pairwise_alignment(pairs, None, dataset.lengths, 0.2, **common)
+        kept_floor, _ = compute_pairwise_alignment(
+            pairs, None, dataset.lengths, 0.2, short_min_bits=20.0, short_bits_length=60, **common
+        )
+        kept_long_only, _ = compute_pairwise_alignment(
+            pairs, None, dataset.lengths, 0.2, short_min_bits=20.0, short_bits_length=20, **common
+        )
+        assert len(kept_no_floor) == 1
+        assert len(kept_floor) == 0
+        assert len(kept_long_only) == 1  # floor applies only below 20 residues here

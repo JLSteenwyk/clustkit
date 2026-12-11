@@ -19,7 +19,13 @@ from clustkit.sketch import compute_sketches
 from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
 from clustkit.graph import build_similarity_graph, prune_bridge_edges
 from clustkit.cluster import cluster_sequences, resolve_cluster_method
-from clustkit.clustering_mode import DEFAULT_COVERAGE_MODE, resolve_min_coverage
+from clustkit.clustering_mode import (
+    DEFAULT_COVERAGE_MODE,
+    DEFAULT_IDENTITY_MODE,
+    SHORT_SEQUENCE_BITS_LENGTH,
+    SHORT_SEQUENCE_MIN_BITS,
+    resolve_min_coverage,
+)
 from clustkit.representatives import select_representatives
 from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
 
@@ -155,6 +161,9 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
             refine_global_margin=config.get("refine_global_margin", 0.0),
             min_coverage=resolve_min_coverage(threshold, config.get("min_coverage")),
             coverage_mode=config.get("coverage_mode", DEFAULT_COVERAGE_MODE),
+            identity_mode=config.get("identity_mode", DEFAULT_IDENTITY_MODE),
+            short_min_bits=config.get("short_min_bits", SHORT_SEQUENCE_MIN_BITS),
+            short_bits_length=config.get("short_bits_length", SHORT_SEQUENCE_BITS_LENGTH),
         )
 
     logger.info(f"    {len(filtered_pairs)} pairs above threshold {threshold}")
@@ -615,6 +624,9 @@ def run_pipeline(config: dict):
     refine_global_margin = config.get("refine_global_margin", 0.0)
     min_coverage = resolve_min_coverage(threshold, config.get("min_coverage"))
     coverage_mode = config.get("coverage_mode", DEFAULT_COVERAGE_MODE)
+    identity_mode = config.get("identity_mode", DEFAULT_IDENTITY_MODE)
+    short_min_bits = config.get("short_min_bits", SHORT_SEQUENCE_MIN_BITS)
+    short_bits_length = config.get("short_bits_length", SHORT_SEQUENCE_BITS_LENGTH)
 
     # --- Device selection ---
     if device not in ("cpu", "auto"):
@@ -736,7 +748,8 @@ def run_pipeline(config: dict):
             aln_label += " (C/OpenMP)"
         logger.info(
             f"  Mode: {aln_label} | threshold {threshold} | "
-            f"band_width {band_width} | min_coverage {min_coverage} ({coverage_mode})"
+            f"band_width {band_width} | identity {identity_mode} | "
+            f"min_coverage {min_coverage} ({coverage_mode})"
         )
 
         with timer(f"Phase 3: Pairwise similarity ({aln_label})"):
@@ -757,6 +770,9 @@ def run_pipeline(config: dict):
                 refine_global_margin=refine_global_margin,
                 min_coverage=min_coverage,
                 coverage_mode=coverage_mode,
+                identity_mode=identity_mode,
+                short_min_bits=short_min_bits,
+                short_bits_length=short_bits_length,
             )
 
     logger.info(f"  {len(filtered_pairs)} pairs above threshold {threshold}")
@@ -834,6 +850,9 @@ def _write_outputs(
             parameters["min_coverage"] = str(
                 resolve_min_coverage(config["threshold"], config.get("min_coverage"))
             )
+            parameters.setdefault("identity_mode", DEFAULT_IDENTITY_MODE)
+            parameters.setdefault("short_min_bits", str(SHORT_SEQUENCE_MIN_BITS))
+            parameters.setdefault("short_bits_length", str(SHORT_SEQUENCE_BITS_LENGTH))
         run_info = {
             "version": __version__,
             "parameters": parameters,

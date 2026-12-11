@@ -16,6 +16,21 @@ DEFAULT_MIN_COVERAGE = LOW_IDENTITY_MIN_COVERAGE
 DEFAULT_COVERAGE_MODE = "both"
 COVERAGE_MODES = ("both", "shorter")
 
+# Identity denominator. "shorter" divides identical residues by the shorter
+# sequence length (CD-HIT convention; the default); "alignment" divides by
+# alignment columns including gap columns (BLAST / MMseqs2 convention). The
+# column denominator improved development sets but lost 0.02-0.03 macro F1 on
+# held-out Pfam seed families, so it remains an option.
+IDENTITY_MODES = ("shorter", "alignment")
+DEFAULT_IDENTITY_MODE = "shorter"
+
+# Pairs whose shorter sequence is below SHORT_SEQUENCE_BITS_LENGTH residues
+# must also reach SHORT_SEQUENCE_MIN_BITS bits (BLOSUM62 11/1 Karlin-Altschul
+# statistics): at low identity, chance alignments between short sequences
+# satisfy identity and coverage but score only 14-23 bits.
+SHORT_SEQUENCE_MIN_BITS = 20.0
+SHORT_SEQUENCE_BITS_LENGTH = 60
+
 
 def resolve_min_coverage(threshold: float, requested: float | None = None) -> float:
     """Return the minimum alignment coverage for an identity threshold.

@@ -167,3 +167,33 @@ class TestLeidenDeterminism:
         first = _leiden_clustering(graph)
         for _ in range(3):
             np.testing.assert_array_equal(_leiden_clustering(graph), first)
+
+
+class TestConnectedRefined:
+    def test_small_components_untouched_large_ones_split(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+
+        rng = np.random.default_rng(1)
+        rows, cols = [], []
+        # two dense groups of 60 joined by a single bridge edge -> one component of 120
+        for block in range(2):
+            members = np.arange(block * 60, (block + 1) * 60)
+            for _ in range(600):
+                a, b = rng.choice(members, size=2, replace=False)
+                rows.append(a); cols.append(b)
+        rows.append(0); cols.append(60)
+        # a small chain component of 5 that Leiden alone might split
+        for a in range(120, 124):
+            rows.append(a); cols.append(a + 1)
+        pairs = np.array(list(zip(rows, cols)), dtype=np.int32)
+        sims = np.full(len(pairs), 0.6, dtype=np.float32)
+        graph = build_similarity_graph(125, pairs, sims)
+        labels = cluster_connected_refined(graph, min_component_size=100)
+        # the chain stays one cluster
+        assert len(set(labels[120:125].tolist())) == 1
+        # the bridged component is split into its two dense groups
+        assert labels[0] != labels[60]
+        assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:120].tolist())) == 1
+        # dispatch works
+        np.testing.assert_array_equal(cluster_sequences(graph, method="refined"), labels)

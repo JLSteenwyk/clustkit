@@ -40,8 +40,20 @@ Default: ``0.9``
 
 Identity is the number of identical aligned residues in the best local alignment
 divided by the length of the shorter sequence, the same definition used by CD-HIT.
-A pair is linked only when it also satisfies the alignment coverage rule described
-below.
+``--identity-mode alignment`` divides by the number of alignment columns including
+gap columns instead (the BLAST and MMseqs2 convention); it is stricter for gapped
+alignments and more lenient for partial ones, and on held-out Pfam seed families it
+recovered fewer family pairs, so it is not the default. A pair is linked only when it
+also satisfies the alignment coverage rule described below, and pairs whose shorter
+sequence is under 60 residues must additionally score at least 20 bits so that
+chance alignments between short peptides are not linked at low thresholds.
+
+.. code-block:: shell
+
+	# BLAST/MMseqs2-style identity over alignment columns
+	clustkit -i proteins.fasta -o output/ -t 0.5 --identity-mode alignment
+
+Default: ``--identity-mode shorter``
 
 |
 
@@ -135,13 +147,17 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
   component becomes one cluster. Fast but may merge distinct families.
 - ``greedy`` -- Greedy centroid-based clustering. Processes sequences by descending degree;
   each unassigned high-degree node claims its unassigned neighbors.
+- ``refined`` -- Connected components, then Leiden inside components with more than
+  100 members only.
 
 Connected components give the highest family recall between 50% and 90% identity on
 curated domain families, but they link sequences transitively. When finer,
 taxonomy-consistent clusters are preferred at these thresholds (for example when
-clustering one protein family across many species), ``--cluster-method leiden``
-produces about the same number of clusters with markedly higher within-family
-taxonomic agreement.
+clustering one protein family across many species), ``--cluster-method leiden`` or
+``--cluster-method refined`` produces about the same number of clusters with markedly
+higher within-family taxonomic agreement. Both split large curated families whose
+members are linked through chains, so they lower family recall on seed-alignment
+style data and are not the default.
 
 .. code-block:: shell
 
@@ -360,11 +376,14 @@ All options
      - ``cpu``, ``auto``, or GPU device ID (e.g., ``0``)
      - ``cpu``
    * - ``--cluster-method``
-     - ``auto``, ``leiden``, ``connected``, or ``greedy``
+     - ``auto``, ``leiden``, ``connected``, ``greedy``, or ``refined``
      - ``auto``
    * - ``--alignment``
      - ``align`` (SW, accurate) or ``kmer`` (fast)
      - ``align``
+   * - ``--identity-mode``
+     - Identity denominator: the ``shorter`` sequence or ``alignment`` columns
+     - ``shorter``
    * - ``--min-coverage``
      - Minimum fraction of sequence length the alignment must span (0 disables)
      - 0.8 below 50% identity, 0.7 otherwise
