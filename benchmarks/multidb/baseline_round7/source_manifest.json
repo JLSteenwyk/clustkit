@@ -1,0 +1,29 @@
+{
+  "commit": "44a718024f95eb5330b8f48310f92e7f661e6c15",
+  "files": {
+    "__init__.py": "b1abd4b298815de949b429a609146e34b363295869ad04f751e636bc50df7cb9",
+    "candidates.py": "8c2658d3c6a142b7edeb2d0484482c83ff14304b2acb1b7bbadce5e7ee79a5bc",
+    "cli.py": "444352a2f1d30fb327a7ec460f647bcf5568fcc55c358a6e3b794db0c935d5d2",
+    "cluster.py": "1274137c97d4ba4eee47722b56af43deb424d4f19d787d2a99b2d86f0fce4eac",
+    "clustering_mode.py": "832e38403378dde364ae1d64a67b4c17df68945bca464b42f5dac9fcd10742f4",
+    "csrc/kmer_score.c": "d136de30e289b7db10ee576050a03072ad121325ea1b20c01811eef1b9011d58",
+    "csrc/kmer_score_fused.c": "c8486cca5319708153d07cde370ff555783067622e9592cf7db15a678a6860de",
+    "csrc/sw_align.c": "a43cbf4bc34ef12e5786321d2c62d934258b18efb6926a8d07e5279840318c2d",
+    "csrc/sw_align.so": "154e98b35c9ed8c156c65e1fb2add4201b240bbdf516e4d297c450c9b06eccf5",
+    "csrc/union_features.c": "41f1aac3a9a0be8742ebc6e11a7db59fec39d8fc816e4ecde5db756170b04481",
+    "database.py": "f52ec9acdbc323cd1d01c37c444ec5e0b410a5f759e404b5cf417584795aee04",
+    "graph.py": "b87b1a22b5828554b7f950ed0f3bf4d7708b24fb5b06b5292056023eed99b042",
+    "io.py": "d16b5272be6e4533124ce77e86158d313ef4a60527a38cdace366e424055409f",
+    "kernels/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "kmer_index.py": "b293aac3b45347867739e30fbd3efc7dfa2ef83bb9a790967847aaf5c7f3755d",
+    "lsh.py": "e1bbc56628908fb378b46032763cf64f4db6c023df07065306563b9b51f4bacd",
+    "pairwise.py": "3e4be3ddfbcc328779070f1896d8f250d35ef600b7596606e84d9ad002b510bb",
+    "pipeline.py": "389eba2187af68aeea2caa1c2aaba0c3cad8ce041e79599c71295203ced48d3a",
+    "plot.py": "fab18ce7c8a3910036973eed179cc0bcd532523495068f2d8c220dec72bfd5fb",
+    "representatives.py": "91f81e46e5580ba5a8e8ac5c67f88622806a13a431f501521633d793133aea0f",
+    "search.py": "b710975741d928ec69c8d1031ce5c77b32eb2a58cefb655a807aeb81c4e3d584",
+    "sketch.py": "b04dd0209dbe19277a21f0971451b4e8be39af18839a2cb54c1e4427e5c9230a",
+    "utils.py": "3b2f4c1378871f96b6f7e5df782fdeebdeefb9b76f976f0d49f3917184bf7841"
+  },
+  "manifest_sha256": "769a34dd3d3b1bfdc791949823a31ccf6d6b455cee97adad62521ba11e975294"
+}

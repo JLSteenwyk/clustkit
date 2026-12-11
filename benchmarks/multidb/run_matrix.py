@@ -149,7 +149,10 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             ">= 40% are peeled from components that fail that test (remainder "
             "partitioned with Leiden), components with >= 25% of members having a "
             ">= 90%-identical neighbour are split anyway, and parts > 100 members "
-            "are re-examined up to 2 levels (round-6 defaults)"
+            "are re-examined up to 2 levels; k-mer candidates beyond the 256 budget "
+            "are kept up to 1024 at >= 0.5 identity when their diagonal score reaches "
+            "8 hits (no extension below 0.5), frequency filter at the 99.9th percentile "
+            "(round-7 defaults)"
             if method == "clustkit" else None
         ),
         "status": "running",

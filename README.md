@@ -92,7 +92,7 @@ ClustKIT clusters sequences through six phases:
 
 1. **Read** — Parse FASTA/FASTQ, integer-encode sequences
 2. **Index** — Build a k-mer index over all sequences (exact 5-mers at ≥70% identity, reduced-alphabet 5-mers at 50–70%, reduced-alphabet 4-mers below 50%)
-3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers; compare short sequences exhaustively against length-compatible sequences
+3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers, keeping the best 256 plus, at ≥50% identity, any further target with strong k-mer evidence (up to 1024) so dense families are not truncated; compare short sequences exhaustively against length-compatible sequences
 4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring and affine gap penalties; accept pairs whose identity (identical residues / shorter length) reaches the threshold, whose alignment spans ≥80% (below 50% identity) or ≥70% (otherwise) of both sequences, and that score ≥20 bits when the shorter sequence is under 60 residues
 5. **Graph** — Sparse similarity graph construction
 6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity; in between, connected components refined with Leiden only where a component of more than 100 members contains groups much tighter than the threshold, with individually tight groups peeled from loose components, redundant components (many near-identical members) split along their groups, and large parts re-examined (or an explicit method)

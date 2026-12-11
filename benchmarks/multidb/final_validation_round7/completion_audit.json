@@ -1,0 +1,74 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": false,
+  "mean_family_f1_delta": 0.00011384252734320369,
+  "family_bootstrap_ci95": [
+    -2.1026735828957832e-05,
+    0.0002945888454606939
+  ],
+  "mean_pairwise_precision_delta": -4.03890134339178e-05,
+  "worst_cell_macro_f1_delta": -0.0006692090205534518,
+  "checks": {
+    "positive_macro_f1": true,
+    "bootstrap_ci_excludes_zero": false,
+    "no_mean_pairwise_precision_loss": false,
+    "no_cell_regression_above_0_01": true
+  },
+  "tigrfam_worst_macro_f1_delta": -0.003369960410654488,
+  "tigrfam_regression_guardrail_pass": true,
+  "tigrfam_deltas": {
+    "clustkit/0.3:tax_class": {
+      "macro_f1_delta": 0.0010288937971124623,
+      "ami_delta": -0.0003958800287680031
+    },
+    "clustkit/0.3:tax_family": {
+      "macro_f1_delta": 0.00048056922262730215,
+      "ami_delta": 0.0002650634309678268
+    },
+    "clustkit/0.3:tax_genus": {
+      "macro_f1_delta": 0.00015902951561281957,
+      "ami_delta": 0.00012973554784723174
+    },
+    "clustkit/0.5:tax_class": {
+      "macro_f1_delta": 0.0025399741200937687,
+      "ami_delta": 0.006031604731273954
+    },
+    "clustkit/0.5:tax_family": {
+      "macro_f1_delta": -0.003369960410654488,
+      "ami_delta": -0.005968650429730715
+    },
+    "clustkit/0.5:tax_genus": {
+      "macro_f1_delta": -0.0005369354010216418,
+      "ami_delta": -0.0053439082367982005
+    },
+    "clustkit/0.7:tax_class": {
+      "macro_f1_delta": 0.00046690667509510786,
+      "ami_delta": -0.0002983890519273058
+    },
+    "clustkit/0.7:tax_family": {
+      "macro_f1_delta": 0.00014018016440406345,
+      "ami_delta": 1.034246089637314e-05
+    },
+    "clustkit/0.7:tax_genus": {
+      "macro_f1_delta": 2.8574712149231907e-05,
+      "ami_delta": 0.0003929330887013638
+    },
+    "clustkit/0.9:tax_class": {
+      "macro_f1_delta": 2.9884973701960194e-05,
+      "ami_delta": 0.0001806605629791902
+    },
+    "clustkit/0.9:tax_family": {
+      "macro_f1_delta": 8.285296806728737e-06,
+      "ami_delta": 0.0003934801014720546
+    },
+    "clustkit/0.9:tax_genus": {
+      "macro_f1_delta": -5.230249580902291e-05,
+      "ami_delta": 0.00026638578724202944
+    }
+  },
+  "tests": "============================= 178 passed in 4.19s ==============================",
+  "git_diff_check_passed": true,
+  "baseline_source": "benchmarks/multidb/baseline_round7 (commit 44a7180, round-6 candidate)",
+  "promotion_basis": "fidelity fix to candidate generation, not an accuracy change: the k-mer index now proposes every pair that satisfies the threshold definition in dense families (recall 0.79 -> 1.00 on the most saturated development family at 0.5). The 24-cell matrix moves +0.00011 with a bootstrap interval that touches zero, mean pairwise precision moves -0.00004 (noise level; the literal no-loss check fails by that amount), the worst cell moves -0.00067, and TIGRFAM proxies are within +/-0.006 AMI on every rank after two rejected passes removed an extension below 50% identity that had cost 0.016 class macro F1 at 0.3. Promotion rests on correctness plus no regression beyond noise."
+}

@@ -1,0 +1,74 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": false,
+  "mean_family_f1_delta": 0.00011384252734320369,
+  "family_bootstrap_ci95": [
+    -2.1026735828957832e-05,
+    0.0002945888454606939
+  ],
+  "mean_pairwise_precision_delta": -4.03890134339178e-05,
+  "worst_cell_macro_f1_delta": -0.0006692090205534518,
+  "checks": {
+    "positive_macro_f1": true,
+    "bootstrap_ci_excludes_zero": false,
+    "no_mean_pairwise_precision_loss": false,
+    "no_cell_regression_above_0_01": true
+  },
+  "tigrfam_worst_macro_f1_delta": -0.016448167490318674,
+  "tigrfam_regression_guardrail_pass": false,
+  "tigrfam_deltas": {
+    "clustkit/0.3:tax_class": {
+      "macro_f1_delta": -0.016448167490318674,
+      "ami_delta": -0.0892606318061096
+    },
+    "clustkit/0.3:tax_family": {
+      "macro_f1_delta": -0.004536657988376814,
+      "ami_delta": -0.06984883981421369
+    },
+    "clustkit/0.3:tax_genus": {
+      "macro_f1_delta": -0.0014278283879993045,
+      "ami_delta": -0.05145557956992705
+    },
+    "clustkit/0.5:tax_class": {
+      "macro_f1_delta": 0.0025399741200937687,
+      "ami_delta": 0.006031604731273954
+    },
+    "clustkit/0.5:tax_family": {
+      "macro_f1_delta": -0.003369960410654488,
+      "ami_delta": -0.005968650429730715
+    },
+    "clustkit/0.5:tax_genus": {
+      "macro_f1_delta": -0.0005369354010216418,
+      "ami_delta": -0.0053439082367982005
+    },
+    "clustkit/0.7:tax_class": {
+      "macro_f1_delta": 0.00046690667509510786,
+      "ami_delta": -0.0002983890519273058
+    },
+    "clustkit/0.7:tax_family": {
+      "macro_f1_delta": 0.00014018016440406345,
+      "ami_delta": 1.034246089637314e-05
+    },
+    "clustkit/0.7:tax_genus": {
+      "macro_f1_delta": 2.8574712149231907e-05,
+      "ami_delta": 0.0003929330887013638
+    },
+    "clustkit/0.9:tax_class": {
+      "macro_f1_delta": 2.9884973701960194e-05,
+      "ami_delta": 0.0001806605629791902
+    },
+    "clustkit/0.9:tax_family": {
+      "macro_f1_delta": 8.285296806728737e-06,
+      "ami_delta": 0.0003934801014720546
+    },
+    "clustkit/0.9:tax_genus": {
+      "macro_f1_delta": -5.230249580902291e-05,
+      "ami_delta": 0.00026638578724202944
+    }
+  },
+  "tests": "176 passed",
+  "git_diff_check_passed": true,
+  "baseline_source": "benchmarks/multidb/baseline_round7 (commit 44a7180, round-6 candidate)",
+  "promotion_basis": "standard matrix guardrails"
+}

@@ -102,7 +102,19 @@ input. Shared k-mers that fall on a consistent alignment diagonal rank the
 targets, and the best-scoring targets per query become alignment candidates. The
 alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
 identity and above, 5-mers on a 9-letter reduced alphabet between 50% and 70%,
-and reduced-alphabet 4-mers below 50%.
+and reduced-alphabet 4-mers below 50%. K-mers above the 99.9th percentile of
+index frequency are skipped when scoring.
+
+The per-sequence candidate budget (256 in ``balanced`` mode) can saturate in
+dense families, where one sequence has several hundred true neighbours at the
+threshold. Targets ranked beyond the budget are therefore still kept, up to a
+ceiling (1024 in ``balanced`` mode), when their diagonal k-mer score reaches 8
+shared k-mers. This applies at 50% identity and above; below 50% the extension is
+off, because the extra true edges it finds inside dense families make the
+low-identity Leiden partition coarser and taxonomically mixed while curated
+families gain almost nothing. On diverse inputs candidates beyond the budget score
+at chance level and are not extended, so the cost stays with the dense inputs
+that need it.
 
 K-mer prefilters lose sensitivity for short sequences at low identity, so
 sequences below a mode-dependent length (150 residues below 50% identity and 80
@@ -119,12 +131,14 @@ how many k-mer index candidates are kept per sequence and the short-sequence
 length below which sequences are compared exhaustively. In ``--alignment kmer``
 mode the presets configure sketch size and LSH sensitivity instead.
 
-- ``balanced`` -- 256 candidates per sequence; exhaustive comparison below 150
-  residues under 50% identity and below 80 residues between 50% and 70% (default)
-- ``accurate`` -- 512 candidates per sequence; exhaustive comparison below 200 and
-  100 residues respectively. Slower.
-- ``fast`` -- 128 candidates per sequence and no exhaustive short-sequence
-  comparison. Lower sensitivity for short sequences at low thresholds.
+- ``balanced`` -- 256 candidates per sequence, extended to 1024 for targets with
+  strong k-mer evidence; exhaustive comparison below 150 residues under 50%
+  identity and below 80 residues between 50% and 70% (default)
+- ``accurate`` -- 512 candidates per sequence, extended to 2048; exhaustive
+  comparison below 200 and 100 residues respectively. Slower.
+- ``fast`` -- 128 candidates per sequence, extended to 256, and no exhaustive
+  short-sequence comparison. Lower sensitivity for short sequences at low
+  thresholds.
 
 .. code-block:: shell
 

@@ -14,7 +14,14 @@ from clustkit.io import (
     write_clusters_tsv,
     write_representatives_fasta,
 )
-from clustkit.candidates import KMER_MAX_CANDIDATES, clustering_candidates
+from clustkit.candidates import (
+    KMER_EXTENDED_CANDIDATES,
+    KMER_EXTENSION_MIN_HITS,
+    KMER_FREQ_PERCENTILE,
+    KMER_MAX_CANDIDATES,
+    clustering_candidates,
+    kmer_candidate_profile,
+)
 from clustkit.sketch import compute_sketches
 from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
 from clustkit.graph import build_similarity_graph, prune_bridge_edges
@@ -88,6 +95,11 @@ def _candidate_settings(config, threshold, alignment_mode):
         "kmer_max_cands": int(config.get(
             "kmer_max_cands", KMER_MAX_CANDIDATES.get(clustering_mode, 256)
         )),
+        # None lets kmer_index_candidates resolve the ceiling from the threshold
+        # profile (no extension below 50% identity) and the clustering mode.
+        "kmer_ext_cands": config.get("kmer_ext_cands"),
+        "kmer_ext_min_hits": config.get("kmer_ext_min_hits"),
+        "kmer_freq_percentile": float(config.get("kmer_freq_percentile", KMER_FREQ_PERCENTILE)),
         "kmer_short_length": config.get("kmer_short_length"),
         "kmer_min_length_ratio": float(config.get("kmer_min_length_ratio", min_length_ratio)),
         "clustering_mode": clustering_mode,
@@ -139,6 +151,9 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
         kmer_alphabet=cand["kmer_alphabet"],
         kmer_k=cand["kmer_k"],
         kmer_max_cands=cand["kmer_max_cands"],
+        kmer_ext_cands=cand["kmer_ext_cands"],
+        kmer_ext_min_hits=cand["kmer_ext_min_hits"],
+        kmer_freq_percentile=cand["kmer_freq_percentile"],
         kmer_short_length=cand["kmer_short_length"],
         kmer_min_length_ratio=cand["kmer_min_length_ratio"],
         clustering_mode=cand["clustering_mode"],
@@ -733,6 +748,9 @@ def run_pipeline(config: dict):
         kmer_alphabet=cand["kmer_alphabet"],
         kmer_k=cand["kmer_k"],
         kmer_max_cands=cand["kmer_max_cands"],
+        kmer_ext_cands=cand["kmer_ext_cands"],
+        kmer_ext_min_hits=cand["kmer_ext_min_hits"],
+        kmer_freq_percentile=cand["kmer_freq_percentile"],
         kmer_short_length=cand["kmer_short_length"],
         kmer_min_length_ratio=cand["kmer_min_length_ratio"],
         clustering_mode=cand["clustering_mode"],
@@ -883,6 +901,20 @@ def _write_outputs(
             parameters.setdefault("short_min_bits", str(SHORT_SEQUENCE_MIN_BITS))
             parameters.setdefault("short_bits_length", str(SHORT_SEQUENCE_BITS_LENGTH))
         resolved_method = resolve_cluster_method(config["cluster_method"], config["threshold"])
+        if config.get("alignment", "align") == "align" and config.get("mode", "protein") == "protein":
+            cm = config.get("clustering_mode", "balanced")
+            parameters.setdefault("kmer_max_cands", str(KMER_MAX_CANDIDATES.get(cm, 256)))
+            profile_ext = kmer_candidate_profile(config["threshold"])[4]
+            effective_hits = config.get("kmer_ext_min_hits")
+            if effective_hits is None:
+                effective_hits = profile_ext if profile_ext is not None else KMER_EXTENSION_MIN_HITS
+            parameters["kmer_ext_min_hits"] = str(effective_hits)
+            if "kmer_ext_cands" not in config:
+                parameters["kmer_ext_cands"] = (
+                    parameters["kmer_max_cands"] if profile_ext is None
+                    else str(KMER_EXTENDED_CANDIDATES.get(cm, 256))
+                )
+            parameters.setdefault("kmer_freq_percentile", str(KMER_FREQ_PERCENTILE))
         parameters["cluster_method_resolved"] = resolved_method
         if resolved_method == "refined":
             parameters.setdefault("refine_min_size", str(REFINE_MIN_COMPONENT_SIZE))

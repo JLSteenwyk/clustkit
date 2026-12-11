@@ -13,6 +13,7 @@ from clustkit.kmer_index import (
     build_kmer_index,
     build_kmer_index_spaced,
     compute_freq_threshold,
+    _batch_score_queries_with_scores,
 )
 from clustkit.lsh import lsh_candidates
 from clustkit.utils import auto_clustering_lsh_params, logger, timer
@@ -30,10 +31,18 @@ from clustkit.utils import auto_clustering_lsh_params, logger, timer
 #     substitutions;
 #   * < 0.5: 4-mers on the reduced alphabet are needed for 30% identity.
 KMER_CANDIDATE_PROFILES = (
-    # (min_threshold, alphabet, k, min_total_hits, min_diag_hits)
-    (0.7, "full", 5, 2, 2),
-    (0.5, "reduced9", 5, 2, 2),
-    (0.0, "reduced9", 4, 2, 2),
+    # (min_threshold, alphabet, k, min_total_hits, min_diag_hits, extension_min_hits)
+    # extension_min_hits: diagonal k-mer score a candidate ranked beyond the
+    # base budget needs to be kept; None disables the extension for the
+    # profile. The 5-mer profiles use 8 (Swiss-Prot candidates beyond the
+    # budget score 3-4 by chance at 0.5). Below 50% identity the extension is
+    # off: with the reduced 4-mer index it adds many true edges inside dense
+    # families, and Leiden on the denser graph forms fewer, taxonomically
+    # mixed communities (TIGRFAM class macro F1 -0.016 on held-out data), while
+    # curated families gain under 0.001.
+    (0.7, "full", 5, 2, 2, 8),
+    (0.5, "reduced9", 5, 2, 2, 8),
+    (0.0, "reduced9", 4, 2, 2, None),
 )
 
 # Below this many residues, k-mer prefilters lose sensitivity at low
@@ -47,15 +56,30 @@ SHORT_SEQUENCE_FLOOR = {
     "accurate": ((0.7, 0), (0.5, 100), (0.0, 200)),
 }
 
-# Candidates retained per query for each clustering mode.
+# Candidates retained per query for each clustering mode (the base budget).
 KMER_MAX_CANDIDATES = {"fast": 128, "balanced": 256, "accurate": 512}
+
+# Candidates ranked beyond the base budget are still kept, up to this ceiling,
+# when their diagonal-consistent k-mer score reaches KMER_EXTENSION_MIN_HITS.
+# A sequence in a dense family can have several hundred true neighbours at 50%
+# identity, each with tens of diagonal hits, while on diverse data candidates
+# beyond the budget score at chance level and are not extended. The score
+# floor is per profile (see KMER_CANDIDATE_PROFILES); KMER_EXTENSION_MIN_HITS
+# is the fallback when no profile applies.
+KMER_EXTENDED_CANDIDATES = {"fast": 256, "balanced": 1024, "accurate": 2048}
+KMER_EXTENSION_MIN_HITS = 8
+
+# K-mers more frequent than this percentile of the index are skipped when
+# scoring (stop-word analogue). 99.9 keeps the conserved k-mers of a redundant
+# single-family input, which a 99th-percentile cut discarded.
+KMER_FREQ_PERCENTILE = 99.9
 
 
 def kmer_candidate_profile(threshold: float):
-    """Return ``(alphabet, k, min_total_hits, min_diag_hits)`` for a threshold."""
-    for min_threshold, alphabet, k, min_total, min_diag in KMER_CANDIDATE_PROFILES:
+    """Return ``(alphabet, k, min_total_hits, min_diag_hits, extension_min_hits)`` for a threshold."""
+    for min_threshold, alphabet, k, min_total, min_diag, min_ext in KMER_CANDIDATE_PROFILES:
         if threshold >= min_threshold:
-            return alphabet, k, min_total, min_diag
+            return alphabet, k, min_total, min_diag, min_ext
     return KMER_CANDIDATE_PROFILES[-1][1:]
 
 
@@ -118,8 +142,17 @@ def _score_self_index_subset(
     min_diag_hits: int,
     diag_bin_width: int,
     query_flat: np.ndarray | None = None,
+    extended_cands_per_query: int | None = None,
+    extension_min_hits: int = KMER_EXTENSION_MIN_HITS,
+    query_chunk: int = 4096,
 ) -> np.ndarray:
     """Score a subset of sequences against a self index and return packed pairs.
+
+    Each query keeps its ``max_cands_per_query`` best-scoring targets. When
+    ``extended_cands_per_query`` exceeds that budget, targets ranked beyond it
+    are also kept, up to the extended ceiling, if their diagonal-consistent
+    k-mer score reaches ``extension_min_hits``; this recovers true neighbours
+    in dense families without inflating candidates on diverse data.
 
     ``query_flat`` must be encoded in the same alphabet as the index; it
     defaults to the dataset's full-alphabet encoding, which is only correct
@@ -129,45 +162,71 @@ def _score_self_index_subset(
         return np.empty(0, dtype=np.int64)
 
     flat = dataset.flat_sequences if query_flat is None else query_flat
-    q_offsets = dataset.offsets[query_ids].astype(np.int64)
-    q_lengths = dataset.lengths[query_ids].astype(np.int32)
-    out_targets = np.empty((len(query_ids), max_cands_per_query), dtype=np.int32)
-    out_counts = np.zeros(len(query_ids), dtype=np.int32)
-
     freq_thresh = compute_freq_threshold(
         kmer_freqs, dataset.num_sequences, percentile=freq_percentile
     )
+    ceiling = max_cands_per_query
+    if extended_cands_per_query is not None and extended_cands_per_query > max_cands_per_query:
+        ceiling = int(extended_cands_per_query)
 
-    _batch_score_queries(
-        flat,
-        q_offsets,
-        q_lengths,
-        np.int32(k),
-        np.int32(alpha_size),
-        kmer_offsets,
-        kmer_entries,
-        kmer_freqs,
-        freq_thresh,
-        np.int32(dataset.num_sequences),
-        np.int32(min_total_hits),
-        np.int32(min_diag_hits),
-        np.int32(diag_bin_width),
-        np.int32(max_cands_per_query),
-        np.int32(phase_a_topk),
-        out_targets,
-        out_counts,
-    )
+    packed_chunks = []
+    for start in range(0, len(query_ids), query_chunk):
+        qids = query_ids[start:start + query_chunk]
+        q_offsets = dataset.offsets[qids].astype(np.int64)
+        q_lengths = dataset.lengths[qids].astype(np.int32)
+        out_targets = np.empty((len(qids), ceiling), dtype=np.int32)
+        out_counts = np.zeros(len(qids), dtype=np.int32)
+        if ceiling > max_cands_per_query:
+            out_scores = np.zeros((len(qids), ceiling), dtype=np.int32)
+            _batch_score_queries_with_scores(
+                flat, q_offsets, q_lengths, np.int32(k), np.int32(alpha_size),
+                kmer_offsets, kmer_entries, kmer_freqs, freq_thresh,
+                np.int32(dataset.num_sequences), np.int32(min_total_hits),
+                np.int32(min_diag_hits), np.int32(diag_bin_width),
+                np.int32(ceiling), np.int32(phase_a_topk),
+                out_targets, out_counts, out_scores,
+            )
+            rows_list, cols_list = [], []
+            for qi, nc in enumerate(out_counts):
+                nc = int(nc)
+                if nc == 0:
+                    continue
+                if nc > max_cands_per_query:
+                    scores = out_scores[qi, :nc]
+                    order = np.argsort(-scores, kind="stable")
+                    keep = order[:max_cands_per_query]
+                    extra = order[max_cands_per_query:]
+                    extra = extra[scores[extra] >= extension_min_hits]
+                    targets = out_targets[qi, np.concatenate([keep, extra])]
+                else:
+                    targets = out_targets[qi, :nc]
+                rows_list.append(np.full(len(targets), qids[qi], dtype=np.int32))
+                cols_list.append(targets.astype(np.int32))
+            if not rows_list:
+                continue
+            pairs = np.stack([np.concatenate(rows_list), np.concatenate(cols_list)], axis=1)
+        else:
+            _batch_score_queries(
+                flat, q_offsets, q_lengths, np.int32(k), np.int32(alpha_size),
+                kmer_offsets, kmer_entries, kmer_freqs, freq_thresh,
+                np.int32(dataset.num_sequences), np.int32(min_total_hits),
+                np.int32(min_diag_hits), np.int32(diag_bin_width),
+                np.int32(max_cands_per_query), np.int32(phase_a_topk),
+                out_targets, out_counts,
+            )
+            total = int(out_counts.sum())
+            if total == 0:
+                continue
+            rows = np.repeat(qids.astype(np.int32), out_counts)
+            cols = np.concatenate([
+                out_targets[qi, :int(nc)] for qi, nc in enumerate(out_counts) if nc > 0
+            ])
+            pairs = np.stack([rows, cols], axis=1)
+        packed_chunks.append(_pack_upper_triangle(pairs, dataset.num_sequences))
 
-    total = int(out_counts.sum())
-    if total == 0:
+    if not packed_chunks:
         return np.empty(0, dtype=np.int64)
-
-    rows = np.repeat(query_ids.astype(np.int32), out_counts)
-    cols = np.concatenate([
-        out_targets[qi, :int(nc)] for qi, nc in enumerate(out_counts) if nc > 0
-    ])
-    pairs = np.stack([rows, cols], axis=1)
-    return _pack_upper_triangle(pairs, dataset.num_sequences)
+    return np.concatenate(packed_chunks)
 
 
 def _score_self_spaced_subset(
@@ -308,19 +367,23 @@ def kmer_index_candidates(
     k: int | None = None,
     max_cands_per_query: int = 256,
     phase_a_topk: int = 4000,
-    freq_percentile: float = 99.0,
+    freq_percentile: float = KMER_FREQ_PERCENTILE,
     min_total_hits: int | None = None,
     min_diag_hits: int | None = None,
     diag_bin_width: int = 10,
     short_length: int | None = None,
     min_length_ratio: float = 0.0,
     clustering_mode: str = "balanced",
+    extended_cands_per_query: int | None = None,
+    extension_min_hits: int | None = None,
 ) -> np.ndarray:
     """Generate clustering candidates from a diagonal-aware k-mer index.
 
     Every sequence is scored against a self index built on ``alphabet`` with
     k-mer size ``k``; the ``max_cands_per_query`` targets with the most
-    diagonal-consistent shared k-mers become candidates.  Sequences shorter
+    diagonal-consistent shared k-mers become candidates, plus any further
+    targets up to ``extended_cands_per_query`` (default: the clustering
+    mode's ceiling) whose score reaches ``extension_min_hits``.  Sequences shorter
     than ``short_length`` are additionally paired exhaustively with every
     length-compatible sequence because k-mer prefilters are insensitive for
     short sequences at low identity.  ``min_length_ratio`` drops pairs whose
@@ -332,18 +395,28 @@ def kmer_index_candidates(
     if n < 2:
         return np.empty((0, 2), dtype=np.int32)
 
-    profile_alphabet, profile_k, profile_total, profile_diag = kmer_candidate_profile(threshold)
+    profile_alphabet, profile_k, profile_total, profile_diag, profile_ext = kmer_candidate_profile(threshold)
     alphabet = alphabet or profile_alphabet
     k = k or profile_k
     min_total_hits = profile_total if min_total_hits is None else min_total_hits
     min_diag_hits = profile_diag if min_diag_hits is None else min_diag_hits
+    extension_min_hits = profile_ext if extension_min_hits is None else extension_min_hits
     if short_length is None:
         short_length = short_sequence_floor(threshold, clustering_mode)
+    if extended_cands_per_query is None:
+        # profile says no extension (None floor) -> ceiling equals the budget
+        extended_cands_per_query = (
+            KMER_EXTENDED_CANDIDATES.get(clustering_mode, max_cands_per_query)
+            if extension_min_hits is not None else max_cands_per_query
+        )
+    if extension_min_hits is None:
+        extension_min_hits = KMER_EXTENSION_MIN_HITS
 
     logger.info(
         f"  K-mer candidates: alphabet={alphabet} k={k} "
-        f"max_cands={max_cands_per_query} short_floor<{short_length} "
-        f"min_length_ratio={min_length_ratio:.2f}"
+        f"max_cands={max_cands_per_query} (extended to {extended_cands_per_query} "
+        f"at >= {extension_min_hits} hits) freq_percentile={freq_percentile} "
+        f"short_floor<{short_length} min_length_ratio={min_length_ratio:.2f}"
     )
 
     flat, alpha_size = _remap_alphabet(dataset.flat_sequences, alphabet)
@@ -367,6 +440,8 @@ def kmer_index_candidates(
                 min_diag_hits=min_diag_hits,
                 diag_bin_width=diag_bin_width,
                 query_flat=flat,
+                extended_cands_per_query=extended_cands_per_query,
+                extension_min_hits=extension_min_hits,
             )
         ]
         n_index = len(packed[0])
@@ -427,6 +502,9 @@ def clustering_candidates(
     kmer_alphabet: str | None = None,
     kmer_k: int | None = None,
     kmer_max_cands: int = 256,
+    kmer_ext_cands: int | None = None,
+    kmer_ext_min_hits: int | None = None,
+    kmer_freq_percentile: float = KMER_FREQ_PERCENTILE,
     kmer_short_length: int | None = None,
     kmer_min_length_ratio: float = 0.0,
     clustering_mode: str = "balanced",
@@ -448,8 +526,10 @@ def clustering_candidates(
             alphabet=kmer_alphabet,
             k=kmer_k,
             max_cands_per_query=kmer_max_cands,
+            extended_cands_per_query=kmer_ext_cands,
+            extension_min_hits=kmer_ext_min_hits,
             phase_a_topk=augment_phase_a_topk,
-            freq_percentile=augment_freq_percentile,
+            freq_percentile=kmer_freq_percentile,
             diag_bin_width=augment_diag_bin_width,
             short_length=kmer_short_length,
             min_length_ratio=kmer_min_length_ratio,
