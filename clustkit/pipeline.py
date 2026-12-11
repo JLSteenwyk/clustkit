@@ -31,6 +31,9 @@ from clustkit.clustering_mode import (
     REFINE_MAX_DEPTH,
     REFINE_PEEL_MIN_COHESION,
     REFINE_PEEL_MIN_SIZE,
+    REFINE_REDUNDANT_FRACTION,
+    REFINE_REDUNDANT_IDENTITY,
+    REFINE_REMAINDER_MODE,
 )
 from clustkit.representatives import select_representatives
 from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
@@ -190,6 +193,9 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
         refine_peel_cohesion=config.get("refine_peel_cohesion", REFINE_PEEL_MIN_COHESION),
         refine_peel_size=config.get("refine_peel_size", REFINE_PEEL_MIN_SIZE),
         refine_max_depth=config.get("refine_max_depth", REFINE_MAX_DEPTH),
+        refine_remainder_mode=config.get("refine_remainder_mode", REFINE_REMAINDER_MODE),
+        refine_redundant_fraction=config.get("refine_redundant_fraction", REFINE_REDUNDANT_FRACTION),
+        refine_redundant_identity=config.get("refine_redundant_identity", REFINE_REDUNDANT_IDENTITY),
     )
     num_clusters = len(np.unique(labels))
     logger.info(f"    {num_clusters} clusters")
@@ -817,6 +823,9 @@ def run_pipeline(config: dict):
             refine_peel_cohesion=config.get("refine_peel_cohesion", REFINE_PEEL_MIN_COHESION),
             refine_peel_size=config.get("refine_peel_size", REFINE_PEEL_MIN_SIZE),
             refine_max_depth=config.get("refine_max_depth", REFINE_MAX_DEPTH),
+            refine_remainder_mode=config.get("refine_remainder_mode", REFINE_REMAINDER_MODE),
+            refine_redundant_fraction=config.get("refine_redundant_fraction", REFINE_REDUNDANT_FRACTION),
+            refine_redundant_identity=config.get("refine_redundant_identity", REFINE_REDUNDANT_IDENTITY),
         )
 
     num_clusters = len(np.unique(labels))
@@ -882,6 +891,9 @@ def _write_outputs(
             parameters.setdefault("refine_peel_cohesion", str(REFINE_PEEL_MIN_COHESION))
             parameters.setdefault("refine_peel_size", str(REFINE_PEEL_MIN_SIZE))
             parameters.setdefault("refine_max_depth", str(REFINE_MAX_DEPTH))
+            parameters.setdefault("refine_remainder_mode", REFINE_REMAINDER_MODE)
+            parameters.setdefault("refine_redundant_fraction", str(REFINE_REDUNDANT_FRACTION))
+            parameters.setdefault("refine_redundant_identity", str(REFINE_REDUNDANT_IDENTITY))
         run_info = {
             "version": __version__,
             "parameters": parameters,

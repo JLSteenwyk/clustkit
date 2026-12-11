@@ -30,11 +30,15 @@ Change log
   groups. When a component fails those tests, parts of at least 20 members
   whose own within-part identity exceeds the threshold by 40% of the
   remaining range are still reported as clusters and the loose remainder is
-  re-split into connected components; parts larger than 100 members are
-  re-examined recursively (up to four levels). ``--refine-min-size``,
-  ``--refine-min-cohesion``, ``--refine-min-gap``, ``--refine-peel-cohesion``,
-  ``--refine-peel-size`` and ``--refine-max-depth`` expose the rules;
-  ``--cluster-method connected`` restores plain connected components.
+  partitioned with the same threshold-weighted Leiden
+  (``--refine-remainder-mode``); a component that fails the tests is split
+  along its Leiden parts anyway when at least 25% of its members have a
+  neighbour at 90% identity or above (``--refine-redundant-fraction``,
+  ``--refine-redundant-identity``); parts larger than 100 members are
+  re-examined recursively (``--refine-max-depth``, default 2).
+  ``--refine-min-size``, ``--refine-min-cohesion``, ``--refine-min-gap``,
+  ``--refine-peel-cohesion`` and ``--refine-peel-size`` expose the remaining
+  rules; ``--cluster-method connected`` restores plain connected components.
 - Candidate generation now uses a diagonal-aware k-mer index over all sequences
   (exact 5-mers at >=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
   4-mers below 50%) plus exhaustive comparison of short sequences, replacing

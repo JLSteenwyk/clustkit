@@ -47,10 +47,22 @@ REFINE_MIN_GAP = 0.08
 # REFINE_PEEL_MIN_COHESION, at least REFINE_PEEL_MIN_SIZE members) are reported
 # as their own clusters and the loose remainder is re-split into connected
 # components; 0 disables peeling. Parts produced by a refinement are examined
-# again, up to REFINE_MAX_DEPTH levels.
+# again, up to REFINE_MAX_DEPTH levels (deeper recursion resolves genera at the
+# expense of coarser ranks).
 REFINE_PEEL_MIN_COHESION = 0.40
 REFINE_PEEL_MIN_SIZE = 20
-REFINE_MAX_DEPTH = 4
+REFINE_MAX_DEPTH = 2
+# How the loose remainder of a peeled component is partitioned: "connected"
+# (connected components), "leiden" (threshold-shifted Leiden) or "star"
+# (greedy set-cover stars around representatives).
+REFINE_REMAINDER_MODES = ("connected", "leiden", "star")
+REFINE_REMAINDER_MODE = "leiden"
+# A component that fails the gate is nevertheless split along its Leiden parts
+# when at least this fraction of its members has a neighbour at identity
+# >= REFINE_REDUNDANT_IDENTITY (redundant data such as many strains of one
+# species); 0 disables the rule. Curated seed sets have almost no such pairs.
+REFINE_REDUNDANT_FRACTION = 0.25
+REFINE_REDUNDANT_IDENTITY = 0.9
 
 
 def resolve_min_coverage(threshold: float, requested: float | None = None) -> float:

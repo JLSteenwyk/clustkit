@@ -146,8 +146,10 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             "with Leiden only when within-part identity exceeds the threshold by "
             ">= 30% of the remaining range and the between-part identity by "
             ">= 0.08; parts of >= 20 members with within-part identity excess "
-            ">= 40% are peeled from components that fail that test, and parts "
-            "> 100 members are re-examined up to 4 levels (round-5 defaults)"
+            ">= 40% are peeled from components that fail that test (remainder "
+            "partitioned with Leiden), components with >= 25% of members having a "
+            ">= 90%-identical neighbour are split anyway, and parts > 100 members "
+            "are re-examined up to 2 levels (round-6 defaults)"
             if method == "clustkit" else None
         ),
         "status": "running",

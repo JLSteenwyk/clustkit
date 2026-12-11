@@ -12,6 +12,10 @@ from clustkit.clustering_mode import (
     REFINE_MIN_GAP,
     REFINE_PEEL_MIN_COHESION,
     REFINE_PEEL_MIN_SIZE,
+    REFINE_REDUNDANT_FRACTION,
+    REFINE_REDUNDANT_IDENTITY,
+    REFINE_REMAINDER_MODE,
+    REFINE_REMAINDER_MODES,
 )
 
 
@@ -162,6 +166,53 @@ def part_cohesions(
     return cohesion
 
 
+def near_duplicate_fraction(graph: sparse.csr_matrix, identity: float) -> float:
+    """Fraction of nodes with at least one neighbour at or above ``identity``."""
+    if graph.nnz == 0:
+        return 0.0
+    high = graph.copy()
+    high.data = (high.data >= identity).astype(np.float32)
+    high.eliminate_zeros()
+    return float((np.asarray(high.getnnz(axis=1)).ravel() > 0).mean())
+
+
+def _star_cover(graph: sparse.csr_matrix) -> np.ndarray:
+    """Greedy set cover of a graph by stars around the node covering most uncovered neighbours."""
+    n = graph.shape[0]
+    binary = graph.tolil()
+    adjacency = [set(row) for row in binary.rows]
+    uncovered = np.ones(n, dtype=bool)
+    labels = np.full(n, -1, dtype=np.int64)
+    next_label = 0
+    while uncovered.any():
+        gains = np.array(
+            [sum(1 for x in adjacency[i] if uncovered[x]) + 1 if uncovered[i] else -1 for i in range(n)]
+        )
+        centre = int(gains.argmax())
+        members = [centre] + [x for x in adjacency[centre] if uncovered[x]]
+        labels[members] = next_label
+        uncovered[members] = False
+        next_label += 1
+    return labels
+
+
+def _partition_remainder(
+    graph: sparse.csr_matrix, threshold: float | None, mode: str, resolution: float, seed: int
+) -> np.ndarray:
+    if mode == "connected" or graph.shape[0] < 2 or graph.nnz == 0:
+        return cluster_connected_components(graph).astype(np.int64)
+    if mode == "leiden":
+        weighted = graph
+        if threshold is not None:
+            shifted = _threshold_shifted(graph, threshold)
+            if shifted.nnz > 0:
+                weighted = shifted
+        return _leiden_clustering(weighted, resolution=resolution, seed=seed).astype(np.int64)
+    if mode == "star":
+        return _star_cover(graph)
+    raise ValueError(f"Unknown remainder mode: {mode}")
+
+
 def cluster_connected_refined(
     graph: sparse.csr_matrix,
     min_component_size: int = REFINE_MIN_COMPONENT_SIZE,
@@ -173,6 +224,9 @@ def cluster_connected_refined(
     peel_min_cohesion: float = 0.0,
     peel_min_size: int = REFINE_PEEL_MIN_SIZE,
     max_depth: int = 1,
+    remainder_mode: str = REFINE_REMAINDER_MODE,
+    redundant_fraction: float = 0.0,
+    redundant_identity: float = REFINE_REDUNDANT_IDENTITY,
 ) -> np.ndarray:
     """Connected components, with Leiden applied inside large components only.
 
@@ -193,9 +247,15 @@ def cluster_connected_refined(
     cohesion reaches ``peel_min_cohesion`` is still reported as a cluster, and
     the loose remainder is re-split into connected components. Parts produced
     by either step are examined again while they exceed
-    ``min_component_size``, up to ``max_depth`` levels. With ``min_cohesion``,
-    ``min_gap`` and ``peel_min_cohesion`` at zero every large component is
-    split unconditionally, as in earlier releases.
+    ``min_component_size``, up to ``max_depth`` levels. ``remainder_mode``
+    selects how the loose remainder of a peeled component is partitioned:
+    connected components, threshold-shifted Leiden, or greedy set-cover
+    stars. When ``redundant_fraction`` is positive, a component that fails
+    the gate but in which at least that fraction of members has a neighbour
+    at identity ``redundant_identity`` or above (redundant data such as many
+    strains of one species) is split along its Leiden parts anyway. With
+    ``min_cohesion``, ``min_gap`` and ``peel_min_cohesion`` at zero every
+    large component is split unconditionally, as in earlier releases.
     """
     labels = cluster_connected_components(graph).astype(np.int64)
     sizes = np.bincount(labels)
@@ -222,6 +282,12 @@ def cluster_connected_refined(
             intra, inter = partition_cohesion(sub, sub_labels)
             cohesion = (intra - threshold) / max(1.0 - threshold, 1e-6)
             passed = cohesion >= min_cohesion and intra - inter >= min_gap
+            if (
+                not passed
+                and redundant_fraction > 0
+                and near_duplicate_fraction(sub, redundant_identity) >= redundant_fraction
+            ):
+                passed = True
         if passed:
             for part in range(int(sub_labels.max()) + 1):
                 part_members = members[sub_labels == part]
@@ -244,7 +310,9 @@ def cluster_connected_refined(
                     stack.append((members[mask], depth + 1))
             rest = members[~peeled]
             if peeled.any() and len(rest) > 0:
-                rest_labels = cluster_connected_components(graph[rest][:, rest].tocsr())
+                rest_labels = _partition_remainder(
+                    graph[rest][:, rest].tocsr(), threshold, remainder_mode, resolution, seed
+                )
                 labels[rest] = next_label + rest_labels
                 next_label += int(rest_labels.max()) + 1
     _, labels = np.unique(labels, return_inverse=True)
@@ -272,6 +340,9 @@ def cluster_sequences(
     refine_peel_cohesion: float = REFINE_PEEL_MIN_COHESION,
     refine_peel_size: int = REFINE_PEEL_MIN_SIZE,
     refine_max_depth: int = REFINE_MAX_DEPTH,
+    refine_remainder_mode: str = REFINE_REMAINDER_MODE,
+    refine_redundant_fraction: float = REFINE_REDUNDANT_FRACTION,
+    refine_redundant_identity: float = REFINE_REDUNDANT_IDENTITY,
 ) -> np.ndarray:
     """Dispatch to the requested clustering method.
 
@@ -296,6 +367,12 @@ def cluster_sequences(
         refine_peel_size: Minimum members for such a peeled part.
         refine_max_depth: Levels of re-examination for parts larger than
             ``refine_min_size``.
+        refine_remainder_mode: "connected", "leiden" or "star" for the loose
+            remainder of a peeled component.
+        refine_redundant_fraction: Fraction of members with a near-identical
+            neighbour above which a component that failed the gate is split
+            anyway (0 disables).
+        refine_redundant_identity: Identity defining a near-identical neighbour.
 
     Returns:
         (N,) int32 array of cluster labels.
@@ -319,6 +396,9 @@ def cluster_sequences(
             peel_min_cohesion=refine_peel_cohesion,
             peel_min_size=refine_peel_size,
             max_depth=refine_max_depth,
+            remainder_mode=refine_remainder_mode,
+            redundant_fraction=refine_redundant_fraction,
+            redundant_identity=refine_redundant_identity,
         )
     else:
         raise ValueError(f"Unknown clustering method: {method}")

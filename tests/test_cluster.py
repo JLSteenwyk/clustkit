@@ -287,11 +287,11 @@ class TestPeelingAndRecursion:
         assert len(set(gated_only.tolist())) == 1  # the component as a whole fails the gate
         peeled = cluster_connected_refined(
             graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08,
-            peel_min_cohesion=0.4, peel_min_size=20,
+            peel_min_cohesion=0.4, peel_min_size=20, remainder_mode="connected",
         )
         tight = set(peeled[120:150].tolist()); loose = set(peeled[:120].tolist())
         assert len(tight) == 1 and tight.isdisjoint(loose)
-        assert len(loose) == 1  # the loose remainder stays one connected component
+        assert len(loose) == 1  # with remainder_mode="connected" the loose remainder stays one component
 
     def test_small_or_loose_parts_are_not_peeled(self):
         pytest.importorskip("leidenalg")
@@ -337,3 +337,37 @@ class TestPeelingAndRecursion:
         )
         assert len(labels) == 120 and labels.min() == 0
         assert len(set(labels.tolist())) in (1, 2)
+
+    def test_remainder_modes_partition_the_loose_rest(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        # tight group of 30 peeled from two loose groups that are joined by one bridge
+        graph = self._graph([60, 60, 30], [0.56, 0.56, 0.85], [(0, 1, 0.52, 1), (1, 2, 0.52, 1)])
+        kw = dict(min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08, peel_min_cohesion=0.4, peel_min_size=20)
+        connected = cluster_connected_refined(graph, remainder_mode="connected", **kw)
+        leiden = cluster_connected_refined(graph, remainder_mode="leiden", **kw)
+        star = cluster_connected_refined(graph, remainder_mode="star", **kw)
+        for labels in (connected, leiden, star):
+            assert len(set(labels[120:150].tolist())) == 1 and set(labels[120:150].tolist()).isdisjoint(set(labels[:120].tolist()))
+        assert len(set(connected[:120].tolist())) == 1
+        assert len(set(leiden[:120].tolist())) >= 2  # the bridge is the only link between the two loose groups
+        assert len(set(star[:120].tolist())) >= 2
+        with pytest.raises(ValueError):
+            cluster_connected_refined(graph, remainder_mode="nonsense", **kw)
+
+    def test_redundant_component_is_split_despite_failing_gate(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined, near_duplicate_fraction
+        # two loose groups (fail the gate) ...
+        loose = self._graph([60, 60], [0.56, 0.56], [(0, 1, 0.52, 1)])
+        assert near_duplicate_fraction(loose, 0.9) == 0.0
+        kw = dict(min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08)
+        assert len(set(cluster_connected_refined(loose, redundant_fraction=0.25, **kw).tolist())) == 1
+        # ... versus the same groups where most members also carry a near-identical partner edge
+        redundant = self._graph([60, 60], [0.56, 0.56], [(0, 1, 0.52, 1)]).tolil()
+        for i in range(0, 120, 2):
+            redundant[i, i + 1] = 0.95; redundant[i + 1, i] = 0.95
+        redundant = redundant.tocsr()
+        assert near_duplicate_fraction(redundant, 0.9) == 1.0
+        assert len(set(cluster_connected_refined(redundant, redundant_fraction=0.25, **kw).tolist())) >= 2
+        assert len(set(cluster_connected_refined(redundant, redundant_fraction=0.0, **kw).tolist())) == 1

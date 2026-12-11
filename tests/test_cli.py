@@ -181,6 +181,15 @@ def test_cli_refinement_options(tmp_path):
     assert params["refine_min_gap"] == "0.08"
     assert params["refine_peel_cohesion"] == "0.4"
     assert params["refine_peel_size"] == "20"
-    assert params["refine_max_depth"] == "4"
+    assert params["refine_max_depth"] == "2"
     bad_peel = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o4"), "--refine-peel-cohesion", "2"])
     assert bad_peel.exit_code != 0
+    assert params["refine_remainder_mode"] == "leiden"
+    assert params["refine_redundant_fraction"] == "0.25"
+    assert params["refine_redundant_identity"] == "0.9"
+    bad_mode = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o5"), "--refine-remainder-mode", "random"])
+    assert bad_mode.exit_code != 0
+    good_mode = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o6"), "-t", "0.5", "--refine-remainder-mode", "leiden", "--refine-redundant-fraction", "0.3"])
+    assert good_mode.exit_code == 0, good_mode.output
+    params = json.loads((tmp_path / "o6" / "run_info.json").read_text())["parameters"]
+    assert params["refine_remainder_mode"] == "leiden" and params["refine_redundant_fraction"] == "0.3"

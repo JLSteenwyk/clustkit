@@ -1,0 +1,399 @@
+{
+  "cells": {
+    "pfam_g": {
+      "clustkit": {
+        "family_macro_f1": 3.6687621347459185e-05,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 2.1662526717116283e-05,
+        "pairwise_f1": 4.332411492443552e-05
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 3.6687621347459185e-05,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 2.1662526717116283e-05,
+          "pairwise_f1": 4.332411492443552e-05,
+          "clustkit_minus_competitor_macro_f1": 0.0,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.0,
+            "mean_precision_delta": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "num_families": 17
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 0.00016301156002933756,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 7.220842239038761e-05,
+          "pairwise_f1": 0.0001444064174211902,
+          "clustkit_minus_competitor_macro_f1": -0.0001263239386818784,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": -0.00012632393868187836,
+            "mean_precision_delta": -0.11764705882352941,
+            "ci95": [
+              -0.00035707312769428463,
+              0.0
+            ],
+            "num_families": 17
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 2.9387152461046112e-05,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 1.8052105597596903e-05,
+          "pairwise_f1": 3.610355944992616e-05,
+          "clustkit_minus_competitor_macro_f1": 7.300468886413072e-06,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 7.300468886413068e-06,
+            "mean_precision_delta": 0.0,
+            "ci95": [
+              0.0,
+              2.1901406659239204e-05
+            ],
+            "num_families": 17
+          }
+        }
+      }
+    },
+    "pfam_h": {
+      "clustkit": {
+        "family_macro_f1": 0.0011366767878767962,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 1.6451156516303098e-05,
+        "pairwise_f1": 3.29017717604093e-05
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 2.6798874447273214e-05,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 1.0967437677535397e-05,
+          "pairwise_f1": 2.1934634788330774e-05,
+          "clustkit_minus_competitor_macro_f1": 0.001109877913429523,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.001109877913429523,
+            "mean_precision_delta": 0.058823529411764705,
+            "ci95": [
+              0.0,
+              0.0033296337402885685
+            ],
+            "num_families": 17
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 5.280968676072277e-05,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 6.032090722644468e-05,
+          "pairwise_f1": 0.00012063453766813438,
+          "clustkit_minus_competitor_macro_f1": 0.0010838671011160735,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.0010838671011160733,
+            "mean_precision_delta": -0.058823529411764705,
+            "ci95": [
+              -8.539210169331802e-05,
+              0.003343031651206564
+            ],
+            "num_families": 17
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 2.6798874447273214e-05,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 1.0967437677535397e-05,
+          "pairwise_f1": 2.1934634788330774e-05,
+          "clustkit_minus_competitor_macro_f1": 0.001109877913429523,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.001109877913429523,
+            "mean_precision_delta": 0.058823529411764705,
+            "ci95": [
+              0.0,
+              0.0033296337402885685
+            ],
+            "num_families": 17
+          }
+        }
+      }
+    },
+    "scope_family": {
+      "clustkit": {
+        "family_macro_f1": 0.06887315922900777,
+        "pairwise_precision": 0.9284603421461898,
+        "pairwise_recall": 0.009611359757864571,
+        "pairwise_f1": 0.01902576605000239
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 0.06920794007431749,
+          "pairwise_precision": 0.9296353364149974,
+          "pairwise_recall": 0.007284992111279261,
+          "pairwise_f1": 0.014456695806360146,
+          "clustkit_minus_competitor_macro_f1": -0.00033478084530971786,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": -0.00033478084530971607,
+            "mean_precision_delta": -0.004495832873187012,
+            "ci95": [
+              -0.0024856384444127593,
+              0.0017470912229693514
+            ],
+            "num_families": 2151
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 0.06405956984766224,
+          "pairwise_precision": 0.9273959341723137,
+          "pairwise_recall": 0.007711627008403902,
+          "pairwise_f1": 0.015296061822913756,
+          "clustkit_minus_competitor_macro_f1": 0.004813589381345532,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.004813589381345516,
+            "mean_precision_delta": 0.0036081991730820334,
+            "ci95": [
+              0.0008485661616169062,
+              0.008722369103939035
+            ],
+            "num_families": 2151
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 0.06290137473188019,
+          "pairwise_precision": 0.9266634288489558,
+          "pairwise_recall": 0.007679428148243552,
+          "pairwise_f1": 0.015232620801149633,
+          "clustkit_minus_competitor_macro_f1": 0.005971784497127583,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.0059717844971275665,
+            "mean_precision_delta": 0.0073220843128502695,
+            "ci95": [
+              0.003111421812585791,
+              0.008977762517267271
+            ],
+            "num_families": 2151
+          }
+        }
+      }
+    },
+    "scope_superfamily": {
+      "clustkit": {
+        "family_macro_f1": 0.06985410052038281,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 0.0031718822259904425,
+        "pairwise_f1": 0.00632370640004819
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 0.07089818595736805,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.002401109912131956,
+          "pairwise_f1": 0.004790716786701147,
+          "clustkit_minus_competitor_macro_f1": -0.0010440854369852398,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": -0.0010440854369852578,
+            "mean_precision_delta": -0.006038647342995169,
+            "ci95": [
+              -0.004261442490026717,
+              0.0018740283731843751
+            ],
+            "num_families": 828
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 0.06252066646135797,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.002547864960690612,
+          "pairwise_f1": 0.0050827796851186,
+          "clustkit_minus_competitor_macro_f1": 0.00733343405902484,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.0073334340590248326,
+            "mean_precision_delta": 0.013285024154589372,
+            "ci95": [
+              0.0006683166897917734,
+              0.014227654485195642
+            ],
+            "num_families": 828
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 0.05948586767351064,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.002539232310775397,
+          "pairwise_f1": 0.005065601881579562,
+          "clustkit_minus_competitor_macro_f1": 0.010368232846872168,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.010368232846872168,
+            "mean_precision_delta": 0.013285024154589372,
+            "ci95": [
+              0.005351692921642873,
+              0.01649154570953377
+            ],
+            "num_families": 828
+          }
+        }
+      }
+    },
+    "multidomain": {
+      "clustkit": {
+        "family_macro_f1": 0.023999607658215023,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 0.012514619883040935,
+        "pairwise_f1": 0.024719879866004386
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 0.020952812835406037,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.01087719298245614,
+          "pairwise_f1": 0.021520305449496704,
+          "clustkit_minus_competitor_macro_f1": 0.003046794822808986,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.003046794822808997,
+            "mean_precision_delta": 0.03333333333333333,
+            "ci95": [
+              0.0011240903403050115,
+              0.005202490912153562
+            ],
+            "num_families": 90
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 0.008273409778131331,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.004210526315789474,
+          "pairwise_f1": 0.008385744234800839,
+          "clustkit_minus_competitor_macro_f1": 0.01572619788008369,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.015726197880083705,
+            "mean_precision_delta": 0.23333333333333334,
+            "ci95": [
+              0.010119906122180555,
+              0.02186902961068661
+            ],
+            "num_families": 90
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 0.02147716552118069,
+          "pairwise_precision": 1.0,
+          "pairwise_recall": 0.011111111111111112,
+          "pairwise_f1": 0.02197802197802198,
+          "clustkit_minus_competitor_macro_f1": 0.002522442137034335,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.0025224421370343445,
+            "mean_precision_delta": -0.022222222222222223,
+            "ci95": [
+              7.304942042400598e-05,
+              0.005255051176439847
+            ],
+            "num_families": 90
+          }
+        }
+      }
+    },
+    "swissprot": {
+      "clustkit": {
+        "family_macro_f1": 0.13925771135326212,
+        "pairwise_precision": 0.9978786593126856,
+        "pairwise_recall": 0.07913862718707941,
+        "pairwise_f1": 0.1466471303426131
+      },
+      "comparisons": {
+        "cd-hit": {
+          "family_macro_f1": 0.13479084760185409,
+          "pairwise_precision": 0.9963065558633426,
+          "pairwise_recall": 0.07261103633916555,
+          "pairwise_f1": 0.13535721006084175,
+          "clustkit_minus_competitor_macro_f1": 0.0044668637514080345,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.004466863751408047,
+            "mean_precision_delta": 0.0023473224265826644,
+            "ci95": [
+              0.0018781184580830403,
+              0.00714779073075834
+            ],
+            "num_families": 757
+          }
+        },
+        "linclust": {
+          "family_macro_f1": 0.11729840178069621,
+          "pairwise_precision": 0.9978802331743508,
+          "pairwise_recall": 0.06335800807537012,
+          "pairwise_f1": 0.11915082102065996,
+          "clustkit_minus_competitor_macro_f1": 0.021959309572565908,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.02195930957256596,
+            "mean_precision_delta": 0.0274108322324967,
+            "ci95": [
+              0.014307986848959519,
+              0.030192544248097166
+            ],
+            "num_families": 757
+          }
+        },
+        "mmseqs2": {
+          "family_macro_f1": 0.13490610659010718,
+          "pairwise_precision": 0.9976873265494912,
+          "pairwise_recall": 0.07257738896366084,
+          "pairwise_f1": 0.13531146101248354,
+          "clustkit_minus_competitor_macro_f1": 0.004351604763154937,
+          "paired_family_bootstrap": {
+            "mean_f1_delta": 0.004351604763154968,
+            "mean_precision_delta": 0.0012549537648612946,
+            "ci95": [
+              0.0019320185765959086,
+              0.007217882293120899
+            ],
+            "num_families": 757
+          }
+        }
+      }
+    }
+  },
+  "cross_dataset": {
+    "clustkit": {
+      "mean_macro_f1_across_six_cells": 0.050526323861681995,
+      "cell_scores": {
+        "pfam_g": 3.6687621347459185e-05,
+        "pfam_h": 0.0011366767878767962,
+        "scope_family": 0.06887315922900777,
+        "scope_superfamily": 0.06985410052038281,
+        "multidomain": 0.023999607658215023,
+        "swissprot": 0.13925771135326212
+      }
+    },
+    "cd-hit": {
+      "mean_macro_f1_across_six_cells": 0.04931887882745673,
+      "cell_scores": {
+        "pfam_g": 3.6687621347459185e-05,
+        "pfam_h": 2.6798874447273214e-05,
+        "scope_family": 0.06920794007431749,
+        "scope_superfamily": 0.07089818595736805,
+        "multidomain": 0.020952812835406037,
+        "swissprot": 0.13479084760185409
+      }
+    },
+    "linclust": {
+      "mean_macro_f1_across_six_cells": 0.042061311519106304,
+      "cell_scores": {
+        "pfam_g": 0.00016301156002933756,
+        "pfam_h": 5.280968676072277e-05,
+        "scope_family": 0.06405956984766224,
+        "scope_superfamily": 0.06252066646135797,
+        "multidomain": 0.008273409778131331,
+        "swissprot": 0.11729840178069621
+      }
+    },
+    "mmseqs2": {
+      "mean_macro_f1_across_six_cells": 0.04647111675726451,
+      "cell_scores": {
+        "pfam_g": 2.9387152461046112e-05,
+        "pfam_h": 2.6798874447273214e-05,
+        "scope_family": 0.06290137473188019,
+        "scope_superfamily": 0.05948586767351064,
+        "multidomain": 0.02147716552118069,
+        "swissprot": 0.13490610659010718
+      }
+    }
+  },
+  "interpretation": "Arithmetic mean across six heterogeneous cells is descriptive only; per-cell scores and paired intervals govern comparisons."
+}

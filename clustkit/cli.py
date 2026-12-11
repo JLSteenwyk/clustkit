@@ -20,6 +20,10 @@ from clustkit.clustering_mode import (
     REFINE_MAX_DEPTH,
     REFINE_PEEL_MIN_COHESION,
     REFINE_PEEL_MIN_SIZE,
+    REFINE_REDUNDANT_FRACTION,
+    REFINE_REDUNDANT_IDENTITY,
+    REFINE_REMAINDER_MODE,
+    REFINE_REMAINDER_MODES,
 )
 
 app = typer.Typer(
@@ -161,7 +165,26 @@ def main(
     refine_max_depth: int = typer.Option(
         REFINE_MAX_DEPTH,
         "--refine-max-depth",
-        help="Levels of re-examination for parts larger than --refine-min-size (default: 4).",
+        help="Levels of re-examination for parts larger than --refine-min-size (default: 2).",
+    ),
+    refine_remainder_mode: str = typer.Option(
+        REFINE_REMAINDER_MODE,
+        "--refine-remainder-mode",
+        help="How the loose remainder of a peeled component is partitioned: 'connected', "
+             "'leiden' (default) or 'star'.",
+    ),
+    refine_redundant_fraction: float = typer.Option(
+        REFINE_REDUNDANT_FRACTION,
+        "--refine-redundant-fraction",
+        help="Split a component that fails the gate anyway when at least this fraction of its "
+             "members has a neighbour at --refine-redundant-identity or above (default: 0.25; "
+             "0 disables).",
+    ),
+    refine_redundant_identity: float = typer.Option(
+        REFINE_REDUNDANT_IDENTITY,
+        "--refine-redundant-identity",
+        help="Identity that defines a near-identical neighbour for --refine-redundant-fraction "
+             "(default: 0.9).",
     ),
     representative: str = typer.Option(
         "longest",
@@ -230,6 +253,14 @@ def main(
         raise typer.BadParameter("--refine-peel-cohesion must be between 0 and 1.")
     if refine_peel_size < 1 or refine_max_depth < 1:
         raise typer.BadParameter("--refine-peel-size and --refine-max-depth must be at least 1.")
+    if refine_remainder_mode not in REFINE_REMAINDER_MODES:
+        raise typer.BadParameter(
+            f"--refine-remainder-mode must be one of {', '.join(REFINE_REMAINDER_MODES)}."
+        )
+    if not 0.0 <= refine_redundant_fraction <= 1.0 or not 0.0 < refine_redundant_identity <= 1.0:
+        raise typer.BadParameter(
+            "--refine-redundant-fraction must be between 0 and 1 and --refine-redundant-identity in (0, 1]."
+        )
     if identity_mode not in IDENTITY_MODES:
         raise typer.BadParameter(
             f"--identity-mode must be one of {', '.join(IDENTITY_MODES)}."
@@ -257,6 +288,9 @@ def main(
         "refine_peel_cohesion": refine_peel_cohesion,
         "refine_peel_size": refine_peel_size,
         "refine_max_depth": refine_max_depth,
+        "refine_remainder_mode": refine_remainder_mode,
+        "refine_redundant_fraction": refine_redundant_fraction,
+        "refine_redundant_identity": refine_redundant_identity,
         "representative": representative,
         "device": device,
         "threads": threads,

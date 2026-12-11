@@ -95,7 +95,7 @@ ClustKIT clusters sequences through six phases:
 3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers; compare short sequences exhaustively against length-compatible sequences
 4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring and affine gap penalties; accept pairs whose identity (identical residues / shorter length) reaches the threshold, whose alignment spans ≥80% (below 50% identity) or ≥70% (otherwise) of both sequences, and that score ≥20 bits when the shorter sequence is under 60 residues
 5. **Graph** — Sparse similarity graph construction
-6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity; in between, connected components refined with Leiden only where a component of more than 100 members contains groups much tighter than the threshold, with individually tight groups peeled from loose components and large parts re-examined recursively (or an explicit method)
+6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity; in between, connected components refined with Leiden only where a component of more than 100 members contains groups much tighter than the threshold, with individually tight groups peeled from loose components, redundant components (many near-identical members) split along their groups, and large parts re-examined (or an explicit method)
 
 ## CLI reference
 
@@ -118,7 +118,10 @@ clustkit   Cluster sequences by identity threshold
 | `--refine-min-gap` | Keep a refinement only when within-part identity exceeds between-part identity by this much (0 disables) | 0.08 |
 | `--refine-peel-cohesion` | Still report a part of a component that failed the gate when its own within-part identity exceeds the threshold by this fraction of the remaining range (0 disables) | 0.40 |
 | `--refine-peel-size` | Minimum members for such a peeled part | 20 |
-| `--refine-max-depth` | Levels of re-examination for parts larger than `--refine-min-size` | 4 |
+| `--refine-max-depth` | Levels of re-examination for parts larger than `--refine-min-size` | 2 |
+| `--refine-remainder-mode` | `connected`, `leiden` or `star` for the loose remainder of a peeled component | `leiden` |
+| `--refine-redundant-fraction` | Split a component that failed the gate anyway when this fraction of members has a near-identical neighbour (0 disables) | 0.25 |
+| `--refine-redundant-identity` | Identity defining a near-identical neighbour | 0.9 |
 | `--alignment` | `align` (SW, accurate) or `kmer` (fast) | `align` |
 | `--identity-mode` | Identity denominator: the `shorter` sequence (CD-HIT) or `alignment` columns (BLAST/MMseqs2) | `shorter` |
 | `--min-coverage` | Minimum fraction of sequence length the alignment must span (0 disables) | 0.8 below 50% identity, 0.7 otherwise |
