@@ -103,11 +103,15 @@ orthologs joined by near-threshold edges are split into taxonomy-consistent
 groups. When a component fails those tests, parts of at least 20 members
 whose own within-part identity exceeds the threshold by 40% of the
 remaining range are still reported as clusters and the loose remainder is
-re-split into connected components; parts larger than 100 members are
-re-examined recursively (up to four levels). <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>,
-<code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code>,
-<code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code> and <code class="docutils literal notranslate"><span class="pre">--refine-max-depth</span></code> expose the rules;
-<code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> restores plain connected components.</p></li>
+partitioned with the same threshold-weighted Leiden
+(<code class="docutils literal notranslate"><span class="pre">--refine-remainder-mode</span></code>); a component that fails the tests is split
+along its Leiden parts anyway when at least 25% of its members have a
+neighbour at 90% identity or above (<code class="docutils literal notranslate"><span class="pre">--refine-redundant-fraction</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--refine-redundant-identity</span></code>); parts larger than 100 members are
+re-examined recursively (<code class="docutils literal notranslate"><span class="pre">--refine-max-depth</span></code>, default 2).
+<code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code> and <code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code> expose the remaining
+rules; <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> restores plain connected components.</p></li>
 <li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
 (exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
 4-mers below 50%) plus exhaustive comparison of short sequences, replacing

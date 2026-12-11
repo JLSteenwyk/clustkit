@@ -28,8 +28,9 @@ refined connected components in the 50% to below-90% range, where empirical fami
 show better recall without losing precision. Refinement splits a component of more than 100
 members only when it is made of groups much tighter than the requested threshold (for example
 one family of close orthologs across many genera), peels individually tight groups out of
-loose components, and re-examines large parts, which keeps curated families whole while
-giving taxonomy-consistent clusters for redundant data. Leiden remains available for low-to-medium identity thresholds where it
+loose components, splits components that are redundant (many near-identical members) along
+their groups, and re-examines large parts, which keeps curated families whole while giving
+taxonomy-consistent clusters for redundant data. Leiden remains available for low-to-medium identity thresholds where it
 outperforms greedy methods. Connected components may merge distinct families through
 transitive connections, especially below 50% identity. Greedy is familiar if you are
 transitioning from CD-HIT.

@@ -167,11 +167,18 @@ that are individually tight are still reported: a part with at least
 ``--refine-peel-size`` members (default 20) whose own within-part identity exceeds
 the threshold by at least ``--refine-peel-cohesion`` of the remaining range (default
 0.40, so 0.70 at a 50% threshold) becomes a cluster, and the loose remainder is
-re-split into connected components. Parts larger than ``--refine-min-size`` produced
-by either step are examined again, up to ``--refine-max-depth`` levels (default 4),
-so a family of many close orthologs resolves down to its tight groups while a
-curated family chained near the threshold is never touched. Setting the gates and
-``--refine-peel-cohesion`` to 0 refines every large component unconditionally;
+partitioned with the same threshold-weighted Leiden (``--refine-remainder-mode
+leiden``; ``connected`` or ``star`` are alternatives). A component that fails the
+cohesion tests is split along its Leiden parts anyway when it is redundant, that is
+when at least ``--refine-redundant-fraction`` of its members (default 0.25) have a
+neighbour at ``--refine-redundant-identity`` or above (default 0.9): curated seed
+sets have almost no such pairs, families of many strains have them throughout.
+Parts larger than ``--refine-min-size`` produced by any of these steps are examined
+again, up to ``--refine-max-depth`` levels (default 2; deeper recursion resolves
+genera at the expense of coarser ranks). A family of many close orthologs therefore
+resolves down to its tight groups while a curated family chained near the threshold
+is never touched. Setting the gates, ``--refine-peel-cohesion`` and
+``--refine-redundant-fraction`` to 0 refines every large component unconditionally;
 ``--cluster-method connected`` disables refinement.
 
 .. code-block:: shell
@@ -410,7 +417,16 @@ All options
      - 20
    * - ``--refine-max-depth``
      - Levels of re-examination for parts larger than ``--refine-min-size``
-     - 4
+     - 2
+   * - ``--refine-remainder-mode``
+     - ``connected``, ``leiden`` or ``star`` for the loose remainder of a peeled component
+     - ``leiden``
+   * - ``--refine-redundant-fraction``
+     - Fraction of members with a near-identical neighbour above which a component that failed the gate is split anyway (0 disables)
+     - 0.25
+   * - ``--refine-redundant-identity``
+     - Identity that defines a near-identical neighbour
+     - 0.9
    * - ``--alignment``
      - ``align`` (SW, accurate) or ``kmer`` (fast)
      - ``align``
