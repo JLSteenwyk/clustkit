@@ -93,7 +93,7 @@ same input.
 
 .. code-block:: shell
 
-	# Leiden community detection (default)
+	# Leiden community detection (default below 50% and at 90%+)
 	clustkit -i proteins.fasta -o results_leiden/ -t 0.5 \
 		--cluster-method leiden --threads 8
 
@@ -107,12 +107,15 @@ same input.
 
 **When to use each method:**
 
-- **Leiden** (default): Best for low-to-medium identity thresholds (t <= 0.5).
-  Optimizes a global modularity objective and avoids the chain-extension artifacts
-  of greedy methods.
+- **Leiden** (default below 50% and at 90% and above): Best for low identity
+  thresholds. Optimizes a global modularity objective and avoids the chain-extension
+  artifacts of greedy methods.
+- **Refined connected components** (default from 50% to below 90%): every pair above
+  threshold shares a cluster, except that components of more than 100 members made of
+  groups much tighter than the threshold are split along those groups.
 - **Connected components**: Useful when every pair above threshold should be in
-  the same cluster. Fast, but may merge distinct families through transitive
-  connections.
+  the same cluster without exception. Fast, but may merge distinct families through
+  transitive connections.
 - **Greedy**: Familiar centroid-based approach similar to CD-HIT. Works well at
   high identity thresholds (t >= 0.7) where clusters are dense.
 

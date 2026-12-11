@@ -141,7 +141,11 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             "local-SW identity = identical residues / shorter sequence length; "
             "pairs accepted only when the alignment spans >= 80% (threshold < 0.5) "
             "or >= 70% (threshold >= 0.5) of both sequences and, for shorter "
-            "sequences < 60 residues, scores >= 20 bits (round-3 defaults)"
+            "sequences < 60 residues, scores >= 20 bits; between 50% and 90% "
+            "identity connected components of more than 100 members are refined "
+            "with Leiden only when within-part identity exceeds the threshold by "
+            ">= 30% of the remaining range and the between-part identity by "
+            ">= 0.08 (round-4 defaults)"
             if method == "clustkit" else None
         ),
         "status": "running",

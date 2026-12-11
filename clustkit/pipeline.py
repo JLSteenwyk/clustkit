@@ -25,6 +25,9 @@ from clustkit.clustering_mode import (
     SHORT_SEQUENCE_BITS_LENGTH,
     SHORT_SEQUENCE_MIN_BITS,
     resolve_min_coverage,
+    REFINE_MIN_COHESION,
+    REFINE_MIN_COMPONENT_SIZE,
+    REFINE_MIN_GAP,
 )
 from clustkit.representatives import select_representatives
 from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
@@ -177,6 +180,10 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
         method=cluster_method,
         lengths=dataset.lengths,
         resolution=config.get("leiden_resolution", 1.0),
+        threshold=threshold,
+        refine_min_size=config.get("refine_min_size", REFINE_MIN_COMPONENT_SIZE),
+        refine_min_cohesion=config.get("refine_min_cohesion", REFINE_MIN_COHESION),
+        refine_min_gap=config.get("refine_min_gap", REFINE_MIN_GAP),
     )
     num_clusters = len(np.unique(labels))
     logger.info(f"    {num_clusters} clusters")
@@ -797,6 +804,10 @@ def run_pipeline(config: dict):
             method=cluster_method,
             lengths=dataset.lengths,
             resolution=config.get("leiden_resolution", 1.0),
+            threshold=threshold,
+            refine_min_size=config.get("refine_min_size", REFINE_MIN_COMPONENT_SIZE),
+            refine_min_cohesion=config.get("refine_min_cohesion", REFINE_MIN_COHESION),
+            refine_min_gap=config.get("refine_min_gap", REFINE_MIN_GAP),
         )
 
     num_clusters = len(np.unique(labels))
@@ -853,6 +864,12 @@ def _write_outputs(
             parameters.setdefault("identity_mode", DEFAULT_IDENTITY_MODE)
             parameters.setdefault("short_min_bits", str(SHORT_SEQUENCE_MIN_BITS))
             parameters.setdefault("short_bits_length", str(SHORT_SEQUENCE_BITS_LENGTH))
+        resolved_method = resolve_cluster_method(config["cluster_method"], config["threshold"])
+        parameters["cluster_method_resolved"] = resolved_method
+        if resolved_method == "refined":
+            parameters.setdefault("refine_min_size", str(REFINE_MIN_COMPONENT_SIZE))
+            parameters.setdefault("refine_min_cohesion", str(REFINE_MIN_COHESION))
+            parameters.setdefault("refine_min_gap", str(REFINE_MIN_GAP))
         run_info = {
             "version": __version__,
             "parameters": parameters,

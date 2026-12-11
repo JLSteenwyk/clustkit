@@ -95,7 +95,7 @@ ClustKIT clusters sequences through six phases:
 3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers; compare short sequences exhaustively against length-compatible sequences
 4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring and affine gap penalties; accept pairs whose identity (identical residues / shorter length) reaches the threshold, whose alignment spans ≥80% (below 50% identity) or ≥70% (otherwise) of both sequences, and that score ≥20 bits when the shorter sequence is under 60 residues
 5. **Graph** — Sparse similarity graph construction
-6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity, connected components in between (or an explicit method)
+6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity; in between, connected components refined with Leiden only where a component of more than 100 members contains groups much tighter than the threshold (or an explicit method)
 
 ## CLI reference
 
@@ -113,6 +113,9 @@ clustkit   Cluster sequences by identity threshold
 | `--threads` | Number of CPU threads | 1 |
 | `--device` | `cpu`, `auto`, or GPU device ID (e.g., `0`) | `cpu` |
 | `--cluster-method` | `auto` (default), `leiden`, `connected`, `greedy`, or `refined` | `auto` |
+| `--refine-min-size` | Component size above which `refined` applies Leiden | 100 |
+| `--refine-min-cohesion` | Keep a refinement only when within-part identity exceeds the threshold by this fraction of the remaining range (0 disables) | 0.30 |
+| `--refine-min-gap` | Keep a refinement only when within-part identity exceeds between-part identity by this much (0 disables) | 0.08 |
 | `--alignment` | `align` (SW, accurate) or `kmer` (fast) | `align` |
 | `--identity-mode` | Identity denominator: the `shorter` sequence (CD-HIT) or `alignment` columns (BLAST/MMseqs2) | `shorter` |
 | `--min-coverage` | Minimum fraction of sequence length the alignment must span (0 disables) | 0.8 below 50% identity, 0.7 otherwise |

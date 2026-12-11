@@ -14,6 +14,9 @@ from clustkit.clustering_mode import (
     IDENTITY_MODES,
     LOW_IDENTITY_MIN_COVERAGE,
     resolve_clustering_mode,
+    REFINE_MIN_COHESION,
+    REFINE_MIN_COMPONENT_SIZE,
+    REFINE_MIN_GAP,
 )
 
 app = typer.Typer(
@@ -115,9 +118,30 @@ def main(
     cluster_method: str = typer.Option(
         "auto",
         "--cluster-method",
-        help="Clustering method: 'auto' (default), 'leiden', 'connected', 'greedy', "
-             "or 'refined' (connected components with Leiden inside components of "
-             "more than 100 members).",
+        help="Clustering method: 'auto' (default: Leiden below 50%% and at 90%% "
+             "identity and above, 'refined' in between), 'leiden', 'connected', "
+             "'greedy', or 'refined' (connected components, then Leiden inside "
+             "components of more than --refine-min-size members whose parts are "
+             "much tighter than the threshold).",
+    ),
+    refine_min_size: int = typer.Option(
+        REFINE_MIN_COMPONENT_SIZE,
+        "--refine-min-size",
+        help="Components with more members than this are candidates for Leiden "
+             "refinement under --cluster-method refined/auto (default: 100).",
+    ),
+    refine_min_cohesion: float = typer.Option(
+        REFINE_MIN_COHESION,
+        "--refine-min-cohesion",
+        help="Keep a refinement only when the mean within-part identity exceeds "
+             "the threshold by this fraction of the remaining identity range "
+             "(default: 0.30; 0 disables the gate).",
+    ),
+    refine_min_gap: float = typer.Option(
+        REFINE_MIN_GAP,
+        "--refine-min-gap",
+        help="Keep a refinement only when within-part identity exceeds between-part "
+             "identity by at least this much (default: 0.08; 0 disables the gate).",
     ),
     representative: str = typer.Option(
         "longest",
@@ -176,6 +200,12 @@ def main(
             f"--coverage-mode must be one of {', '.join(COVERAGE_MODES)}."
         )
     identity_mode = identity_mode.lower()
+    if refine_min_size < 1:
+        raise typer.BadParameter("--refine-min-size must be at least 1.")
+    if not 0.0 <= refine_min_cohesion <= 1.0 or not 0.0 <= refine_min_gap <= 1.0:
+        raise typer.BadParameter(
+            "--refine-min-cohesion and --refine-min-gap must be between 0 and 1."
+        )
     if identity_mode not in IDENTITY_MODES:
         raise typer.BadParameter(
             f"--identity-mode must be one of {', '.join(IDENTITY_MODES)}."
@@ -197,6 +227,9 @@ def main(
         "kmer_size": kmer_size,
         "sensitivity": sensitivity,
         "cluster_method": cluster_method,
+        "refine_min_size": refine_min_size,
+        "refine_min_cohesion": refine_min_cohesion,
+        "refine_min_gap": refine_min_gap,
         "representative": representative,
         "device": device,
         "threads": threads,

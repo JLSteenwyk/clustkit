@@ -31,6 +31,18 @@ DEFAULT_IDENTITY_MODE = "shorter"
 SHORT_SEQUENCE_MIN_BITS = 20.0
 SHORT_SEQUENCE_BITS_LENGTH = 60
 
+# Refinement of large connected components between 50% and 90% identity.
+# A component with more than REFINE_MIN_COMPONENT_SIZE members is partitioned
+# with Leiden (edge weights = identity excess over the threshold) only when the
+# resulting parts are much tighter than the requested threshold: the mean
+# within-part identity must exceed the threshold by REFINE_MIN_COHESION of the
+# remaining identity range and exceed the mean between-part identity by
+# REFINE_MIN_GAP. Curated seed families chained near the threshold stay intact;
+# families of many close orthologs joined by near-threshold edges are split.
+REFINE_MIN_COMPONENT_SIZE = 100
+REFINE_MIN_COHESION = 0.30
+REFINE_MIN_GAP = 0.08
+
 
 def resolve_min_coverage(threshold: float, requested: float | None = None) -> float:
     """Return the minimum alignment coverage for an identity threshold.

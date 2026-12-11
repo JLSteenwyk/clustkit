@@ -150,3 +150,32 @@ def test_cli_identity_mode_option(tmp_path):
     assert default.exit_code == 0, default.output
     assert json.loads((tmp_path / "o3" / "run_info.json").read_text())["parameters"]["identity_mode"] == "shorter"
     assert info["num_clusters"] == 1
+
+
+def test_cli_refinement_options(tmp_path):
+    import json
+    from typer.testing import CliRunner
+    from clustkit.cli import app
+
+    fasta = tmp_path / "in.fasta"
+    fasta.write_text(">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQTLGQHDFSAGEGLYTHMKALRPDEDRLSPLHSVYVDQWDWERVMGDGERQFSTLKSTVEAIWAGIKATEAAVSEEFGLAPFLPDQIHFVHSQELLSRYPDLDAKGRERAIAKDLGAVFLVGIGGKLSDGHRHDVRAPDYDDWSTPSELGHAGLNGDILVWNPVLEDAFELSSMGIRVDADTLKHQLALTGDEDRLELEWHQALLRGEMPQTIGGGIGQSRLTMLLLQLPHIGQVQAGVWPAAVRESVPSLL\n>b\nMKTAYIAKQRQISFVKSHFSRQ\n")
+    bad = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o1"), "--refine-min-cohesion", "1.5"])
+    assert bad.exit_code != 0
+    out = tmp_path / "o2"
+    good = CliRunner().invoke(
+        app,
+        ["-i", str(fasta), "-o", str(out), "-t", "0.5", "--refine-min-size", "50", "--refine-min-cohesion", "0.2", "--refine-min-gap", "0.05"],
+    )
+    assert good.exit_code == 0, good.output
+    params = json.loads((out / "run_info.json").read_text())["parameters"]
+    assert params["cluster_method_resolved"] == "refined"
+    assert params["refine_min_size"] == "50"
+    assert params["refine_min_cohesion"] == "0.2"
+    assert params["refine_min_gap"] == "0.05"
+    default = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o3"), "-t", "0.7"])
+    assert default.exit_code == 0, default.output
+    params = json.loads((tmp_path / "o3" / "run_info.json").read_text())["parameters"]
+    assert params["cluster_method_resolved"] == "refined"
+    assert params["refine_min_size"] == "100"
+    assert params["refine_min_cohesion"] == "0.3"
+    assert params["refine_min_gap"] == "0.08"

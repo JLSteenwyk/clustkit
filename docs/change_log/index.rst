@@ -20,9 +20,16 @@ Change log
 - ``--identity-mode alignment`` offers identity over alignment columns
   including gaps (BLAST/MMseqs2 convention) as an alternative to the default
   CD-HIT-style identity over the shorter sequence.
-- ``--cluster-method refined`` applies Leiden only inside connected components
-  with more than 100 members, for taxonomy-level resolution of very large
-  families; it splits large curated families and is not the default.
+- Between 50% and 90% identity the automatic clustering method is now
+  ``refined``: connected components, with Leiden applied inside components of
+  more than 100 members only when the parts are much tighter than the requested
+  threshold (mean within-part identity at least 30% of the remaining identity
+  range above the threshold and 0.08 above the between-part identity). Curated
+  seed families chained near the threshold stay whole; families of close
+  orthologs joined by near-threshold edges are split into taxonomy-consistent
+  groups. ``--refine-min-size``, ``--refine-min-cohesion`` and
+  ``--refine-min-gap`` expose the gates; ``--cluster-method connected``
+  restores plain connected components.
 - Candidate generation now uses a diagonal-aware k-mer index over all sequences
   (exact 5-mers at >=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
   4-mers below 50%) plus exhaustive comparison of short sequences, replacing

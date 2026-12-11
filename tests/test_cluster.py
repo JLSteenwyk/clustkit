@@ -90,8 +90,9 @@ class TestClusterDispatch:
         assert len(labels) == 3
     def test_auto_method_is_threshold_aware(self):
         assert resolve_cluster_method("auto", 0.3) == "leiden"
-        assert resolve_cluster_method("auto", 0.5) == "connected"
-        assert resolve_cluster_method("auto", 0.7) == "connected"
+        assert resolve_cluster_method("auto", 0.5) == "refined"
+        assert resolve_cluster_method("auto", 0.7) == "refined"
+        assert resolve_cluster_method("connected", 0.5) == "connected"
         assert resolve_cluster_method("auto", 0.9) == "leiden"
         assert resolve_cluster_method("leiden", 0.5) == "leiden"
 
@@ -197,3 +198,61 @@ class TestConnectedRefined:
         assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:120].tolist())) == 1
         # dispatch works
         np.testing.assert_array_equal(cluster_sequences(graph, method="refined"), labels)
+
+
+class TestCohesionGate:
+    @staticmethod
+    def _bridged_groups(internal_identity, bridge_identity, n=60, seed=1):
+        rng = np.random.default_rng(seed)
+        edges = {}
+        for block in range(2):
+            members = np.arange(block * n, (block + 1) * n)
+            for _ in range(10 * n):
+                a, b = sorted(rng.choice(members, size=2, replace=False).tolist())
+                edges[(a, b)] = internal_identity  # unique pairs only
+        edges[(0, n)] = bridge_identity
+        pairs = np.array(list(edges), dtype=np.int32)
+        sims = np.array([edges[tuple(p)] for p in pairs.tolist()], dtype=np.float32)
+        return build_similarity_graph(2 * n, pairs, sims)
+
+    def test_tight_groups_joined_near_threshold_are_split(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        graph = self._bridged_groups(0.85, 0.52)
+        labels = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08
+        )
+        assert labels[0] != labels[60]
+        assert len(set(labels[:60].tolist())) == 1 and len(set(labels[60:].tolist())) == 1
+
+    def test_component_near_threshold_stays_whole(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        # same topology, but every edge is close to the threshold: nothing is tighter than asked for
+        graph = self._bridged_groups(0.56, 0.52)
+        gated = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08
+        )
+        assert len(set(gated.tolist())) == 1
+        ungated = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.0, min_gap=0.0
+        )
+        assert ungated[0] != ungated[60]
+
+    def test_partition_cohesion_values(self):
+        from clustkit.cluster import partition_cohesion
+        graph = self._bridged_groups(0.85, 0.52)
+        labels = np.array([0] * 60 + [1] * 60)
+        intra, inter = partition_cohesion(graph, labels)
+        assert intra == pytest.approx(0.85, abs=1e-6)
+        assert inter == pytest.approx(0.52, abs=1e-6)
+
+    def test_cluster_sequences_forwards_gate(self):
+        pytest.importorskip("leidenalg")
+        graph = self._bridged_groups(0.56, 0.52)
+        whole = cluster_sequences(graph, method="refined", threshold=0.5)
+        assert len(set(whole.tolist())) == 1
+        split = cluster_sequences(
+            graph, method="refined", threshold=0.5, refine_min_cohesion=0.0, refine_min_gap=0.0
+        )
+        assert split[0] != split[60]

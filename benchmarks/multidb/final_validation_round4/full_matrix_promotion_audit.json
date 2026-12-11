@@ -1,0 +1,165 @@
+{
+  "num_cells": 24,
+  "num_families": 15440,
+  "mean_family_f1_delta": 0.0,
+  "family_bootstrap_ci95": [
+    0.0,
+    0.0
+  ],
+  "mean_family_precision_delta": 0.0,
+  "mean_pairwise_precision_delta": 0.0,
+  "worst_cell_macro_f1_delta": 0.0,
+  "checks": {
+    "positive_macro_f1": false,
+    "bootstrap_ci_excludes_zero": false,
+    "no_mean_pairwise_precision_loss": true,
+    "no_cell_regression_above_0_01": true
+  },
+  "promotion_pass": false,
+  "cells": {
+    "pfam_g_0.3": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_g_0.5": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_g_0.7": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_g_0.9": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_h_0.3": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_h_0.5": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_h_0.7": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "pfam_h_0.9": {
+      "num_families": 17,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_family_0.3": {
+      "num_families": 2151,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_family_0.5": {
+      "num_families": 2151,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_family_0.7": {
+      "num_families": 2151,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_family_0.9": {
+      "num_families": 2151,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_superfamily_0.3": {
+      "num_families": 828,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_superfamily_0.5": {
+      "num_families": 828,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_superfamily_0.7": {
+      "num_families": 828,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "scope_superfamily_0.9": {
+      "num_families": 828,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "multidomain_0.3": {
+      "num_families": 90,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "multidomain_0.5": {
+      "num_families": 90,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "multidomain_0.7": {
+      "num_families": 90,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "multidomain_0.9": {
+      "num_families": 90,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "swissprot_0.3": {
+      "num_families": 757,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "swissprot_0.5": {
+      "num_families": 757,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "swissprot_0.7": {
+      "num_families": 757,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    },
+    "swissprot_0.9": {
+      "num_families": 757,
+      "family_macro_f1_delta": 0.0,
+      "pairwise_precision_delta": 0.0,
+      "pairwise_recall_delta": 0.0
+    }
+  }
+}
