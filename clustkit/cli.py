@@ -17,6 +17,9 @@ from clustkit.clustering_mode import (
     REFINE_MIN_COHESION,
     REFINE_MIN_COMPONENT_SIZE,
     REFINE_MIN_GAP,
+    REFINE_MAX_DEPTH,
+    REFINE_PEEL_MIN_COHESION,
+    REFINE_PEEL_MIN_SIZE,
 )
 
 app = typer.Typer(
@@ -143,6 +146,23 @@ def main(
         help="Keep a refinement only when within-part identity exceeds between-part "
              "identity by at least this much (default: 0.08; 0 disables the gate).",
     ),
+    refine_peel_cohesion: float = typer.Option(
+        REFINE_PEEL_MIN_COHESION,
+        "--refine-peel-cohesion",
+        help="When a component fails the gate, still report parts whose own within-part "
+             "identity exceeds the threshold by this fraction of the remaining range "
+             "(default: 0.40; 0 disables peeling).",
+    ),
+    refine_peel_size: int = typer.Option(
+        REFINE_PEEL_MIN_SIZE,
+        "--refine-peel-size",
+        help="Minimum members for a peeled part (default: 20).",
+    ),
+    refine_max_depth: int = typer.Option(
+        REFINE_MAX_DEPTH,
+        "--refine-max-depth",
+        help="Levels of re-examination for parts larger than --refine-min-size (default: 4).",
+    ),
     representative: str = typer.Option(
         "longest",
         "--representative",
@@ -206,6 +226,10 @@ def main(
         raise typer.BadParameter(
             "--refine-min-cohesion and --refine-min-gap must be between 0 and 1."
         )
+    if not 0.0 <= refine_peel_cohesion <= 1.0:
+        raise typer.BadParameter("--refine-peel-cohesion must be between 0 and 1.")
+    if refine_peel_size < 1 or refine_max_depth < 1:
+        raise typer.BadParameter("--refine-peel-size and --refine-max-depth must be at least 1.")
     if identity_mode not in IDENTITY_MODES:
         raise typer.BadParameter(
             f"--identity-mode must be one of {', '.join(IDENTITY_MODES)}."
@@ -230,6 +254,9 @@ def main(
         "refine_min_size": refine_min_size,
         "refine_min_cohesion": refine_min_cohesion,
         "refine_min_gap": refine_min_gap,
+        "refine_peel_cohesion": refine_peel_cohesion,
+        "refine_peel_size": refine_peel_size,
+        "refine_max_depth": refine_max_depth,
         "representative": representative,
         "device": device,
         "threads": threads,

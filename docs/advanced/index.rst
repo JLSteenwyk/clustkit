@@ -162,8 +162,17 @@ at least ``--refine-min-cohesion`` of the remaining identity range (default 0.30
 0.65 at a 50% threshold and 0.79 at 70%), and it must exceed the mean between-part
 identity by at least ``--refine-min-gap`` (default 0.08). Components whose members
 are all near the threshold, as in curated seed alignments, therefore stay whole,
-while chains of tight groups are split. Setting both gates to 0 refines every large
-component unconditionally; ``--cluster-method connected`` disables refinement.
+while chains of tight groups are split. When a component fails those tests, parts
+that are individually tight are still reported: a part with at least
+``--refine-peel-size`` members (default 20) whose own within-part identity exceeds
+the threshold by at least ``--refine-peel-cohesion`` of the remaining range (default
+0.40, so 0.70 at a 50% threshold) becomes a cluster, and the loose remainder is
+re-split into connected components. Parts larger than ``--refine-min-size`` produced
+by either step are examined again, up to ``--refine-max-depth`` levels (default 4),
+so a family of many close orthologs resolves down to its tight groups while a
+curated family chained near the threshold is never touched. Setting the gates and
+``--refine-peel-cohesion`` to 0 refines every large component unconditionally;
+``--cluster-method connected`` disables refinement.
 
 .. code-block:: shell
 
@@ -393,6 +402,15 @@ All options
    * - ``--refine-min-gap``
      - Minimum within-part minus between-part identity
      - 0.08
+   * - ``--refine-peel-cohesion``
+     - Relative cohesion at which an individually tight part of a component that failed the gate is still reported (0 disables)
+     - 0.40
+   * - ``--refine-peel-size``
+     - Minimum members for a peeled part
+     - 20
+   * - ``--refine-max-depth``
+     - Levels of re-examination for parts larger than ``--refine-min-size``
+     - 4
    * - ``--alignment``
      - ``align`` (SW, accurate) or ``kmer`` (fast)
      - ``align``

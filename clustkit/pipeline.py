@@ -28,6 +28,9 @@ from clustkit.clustering_mode import (
     REFINE_MIN_COHESION,
     REFINE_MIN_COMPONENT_SIZE,
     REFINE_MIN_GAP,
+    REFINE_MAX_DEPTH,
+    REFINE_PEEL_MIN_COHESION,
+    REFINE_PEEL_MIN_SIZE,
 )
 from clustkit.representatives import select_representatives
 from clustkit.utils import auto_kmer_for_clustering, gpu_available, logger, timer
@@ -184,6 +187,9 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
         refine_min_size=config.get("refine_min_size", REFINE_MIN_COMPONENT_SIZE),
         refine_min_cohesion=config.get("refine_min_cohesion", REFINE_MIN_COHESION),
         refine_min_gap=config.get("refine_min_gap", REFINE_MIN_GAP),
+        refine_peel_cohesion=config.get("refine_peel_cohesion", REFINE_PEEL_MIN_COHESION),
+        refine_peel_size=config.get("refine_peel_size", REFINE_PEEL_MIN_SIZE),
+        refine_max_depth=config.get("refine_max_depth", REFINE_MAX_DEPTH),
     )
     num_clusters = len(np.unique(labels))
     logger.info(f"    {num_clusters} clusters")
@@ -808,6 +814,9 @@ def run_pipeline(config: dict):
             refine_min_size=config.get("refine_min_size", REFINE_MIN_COMPONENT_SIZE),
             refine_min_cohesion=config.get("refine_min_cohesion", REFINE_MIN_COHESION),
             refine_min_gap=config.get("refine_min_gap", REFINE_MIN_GAP),
+            refine_peel_cohesion=config.get("refine_peel_cohesion", REFINE_PEEL_MIN_COHESION),
+            refine_peel_size=config.get("refine_peel_size", REFINE_PEEL_MIN_SIZE),
+            refine_max_depth=config.get("refine_max_depth", REFINE_MAX_DEPTH),
         )
 
     num_clusters = len(np.unique(labels))
@@ -870,6 +879,9 @@ def _write_outputs(
             parameters.setdefault("refine_min_size", str(REFINE_MIN_COMPONENT_SIZE))
             parameters.setdefault("refine_min_cohesion", str(REFINE_MIN_COHESION))
             parameters.setdefault("refine_min_gap", str(REFINE_MIN_GAP))
+            parameters.setdefault("refine_peel_cohesion", str(REFINE_PEEL_MIN_COHESION))
+            parameters.setdefault("refine_peel_size", str(REFINE_PEEL_MIN_SIZE))
+            parameters.setdefault("refine_max_depth", str(REFINE_MAX_DEPTH))
         run_info = {
             "version": __version__,
             "parameters": parameters,

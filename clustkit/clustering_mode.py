@@ -42,6 +42,15 @@ SHORT_SEQUENCE_BITS_LENGTH = 60
 REFINE_MIN_COMPONENT_SIZE = 100
 REFINE_MIN_COHESION = 0.30
 REFINE_MIN_GAP = 0.08
+# When a large component fails the gate above, individual Leiden parts that are
+# themselves much tighter than the threshold (relative cohesion of at least
+# REFINE_PEEL_MIN_COHESION, at least REFINE_PEEL_MIN_SIZE members) are reported
+# as their own clusters and the loose remainder is re-split into connected
+# components; 0 disables peeling. Parts produced by a refinement are examined
+# again, up to REFINE_MAX_DEPTH levels.
+REFINE_PEEL_MIN_COHESION = 0.40
+REFINE_PEEL_MIN_SIZE = 20
+REFINE_MAX_DEPTH = 4
 
 
 def resolve_min_coverage(threshold: float, requested: float | None = None) -> float:

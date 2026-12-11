@@ -6,9 +6,12 @@ import numpy as np
 from scipy import sparse
 
 from clustkit.clustering_mode import (
+    REFINE_MAX_DEPTH,
     REFINE_MIN_COHESION,
     REFINE_MIN_COMPONENT_SIZE,
     REFINE_MIN_GAP,
+    REFINE_PEEL_MIN_COHESION,
+    REFINE_PEEL_MIN_SIZE,
 )
 
 
@@ -137,6 +140,28 @@ def partition_cohesion(
     return intra_mean, inter_mean
 
 
+def part_cohesions(
+    graph: sparse.csr_matrix, labels: np.ndarray, threshold: float
+) -> np.ndarray:
+    """Relative cohesion of each part: (mean within-part identity - threshold) / (1 - threshold).
+
+    Parts without internal edges get -1.
+    """
+    upper = sparse.triu(graph, k=1, format="coo")
+    k = int(labels.max()) + 1
+    sums = np.zeros(k); counts = np.zeros(k)
+    if upper.nnz:
+        same = labels[upper.row] == labels[upper.col]
+        np.add.at(sums, labels[upper.row[same]], upper.data[same])
+        np.add.at(counts, labels[upper.row[same]], 1)
+    scale = max(1.0 - threshold, 1e-6)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        means = sums / counts
+    cohesion = (means - threshold) / scale
+    cohesion[counts == 0] = -1.0
+    return cohesion
+
+
 def cluster_connected_refined(
     graph: sparse.csr_matrix,
     min_component_size: int = REFINE_MIN_COMPONENT_SIZE,
@@ -145,6 +170,9 @@ def cluster_connected_refined(
     threshold: float | None = None,
     min_cohesion: float = 0.0,
     min_gap: float = 0.0,
+    peel_min_cohesion: float = 0.0,
+    peel_min_size: int = REFINE_PEEL_MIN_SIZE,
+    max_depth: int = 1,
 ) -> np.ndarray:
     """Connected components, with Leiden applied inside large components only.
 
@@ -158,8 +186,16 @@ def cluster_connected_refined(
     identities of within-part and between-part edges. Components whose
     members are all near the threshold (curated seed families) therefore stay
     whole, while chains of tight groups (many close orthologs joined by
-    near-threshold edges) are split. With ``min_cohesion`` and ``min_gap`` at
-    zero every large component is split unconditionally.
+    near-threshold edges) are split.
+
+    When a component fails that test and ``peel_min_cohesion`` is positive,
+    each part with at least ``peel_min_size`` members whose own relative
+    cohesion reaches ``peel_min_cohesion`` is still reported as a cluster, and
+    the loose remainder is re-split into connected components. Parts produced
+    by either step are examined again while they exceed
+    ``min_component_size``, up to ``max_depth`` levels. With ``min_cohesion``,
+    ``min_gap`` and ``peel_min_cohesion`` at zero every large component is
+    split unconditionally, as in earlier releases.
     """
     labels = cluster_connected_components(graph).astype(np.int64)
     sizes = np.bincount(labels)
@@ -167,8 +203,11 @@ def cluster_connected_refined(
     if len(large) == 0:
         return labels.astype(np.int32)
     next_label = int(labels.max()) + 1
-    for component in large:
-        members = np.where(labels == component)[0]
+    gate_on = threshold is not None and (min_cohesion > 0 or min_gap > 0)
+    peel_on = threshold is not None and peel_min_cohesion > 0
+    stack = [(np.where(labels == component)[0], 0) for component in large]
+    while stack:
+        members, depth = stack.pop()
         sub = graph[members][:, members].tocsr()
         weighted = sub
         if threshold is not None:
@@ -178,13 +217,36 @@ def cluster_connected_refined(
         sub_labels = _leiden_clustering(weighted, resolution=resolution, seed=seed)
         if sub_labels.max() == 0:
             continue
-        if threshold is not None and (min_cohesion > 0 or min_gap > 0):
+        passed = True
+        if gate_on:
             intra, inter = partition_cohesion(sub, sub_labels)
             cohesion = (intra - threshold) / max(1.0 - threshold, 1e-6)
-            if cohesion < min_cohesion or intra - inter < min_gap:
-                continue
-        labels[members] = next_label + sub_labels
-        next_label += int(sub_labels.max()) + 1
+            passed = cohesion >= min_cohesion and intra - inter >= min_gap
+        if passed:
+            for part in range(int(sub_labels.max()) + 1):
+                part_members = members[sub_labels == part]
+                labels[part_members] = next_label
+                next_label += 1
+                if depth + 1 < max_depth and len(part_members) > min_component_size:
+                    stack.append((part_members, depth + 1))
+        elif peel_on:
+            cohesions = part_cohesions(sub, sub_labels, threshold)
+            part_sizes = np.bincount(sub_labels)
+            peeled = np.zeros(len(members), dtype=bool)
+            for part in np.where(
+                (part_sizes >= peel_min_size) & (cohesions >= peel_min_cohesion)
+            )[0]:
+                mask = sub_labels == part
+                labels[members[mask]] = next_label
+                next_label += 1
+                peeled |= mask
+                if depth + 1 < max_depth and int(mask.sum()) > min_component_size:
+                    stack.append((members[mask], depth + 1))
+            rest = members[~peeled]
+            if peeled.any() and len(rest) > 0:
+                rest_labels = cluster_connected_components(graph[rest][:, rest].tocsr())
+                labels[rest] = next_label + rest_labels
+                next_label += int(rest_labels.max()) + 1
     _, labels = np.unique(labels, return_inverse=True)
     return labels.astype(np.int32)
 
@@ -207,6 +269,9 @@ def cluster_sequences(
     refine_min_size: int = REFINE_MIN_COMPONENT_SIZE,
     refine_min_cohesion: float = REFINE_MIN_COHESION,
     refine_min_gap: float = REFINE_MIN_GAP,
+    refine_peel_cohesion: float = REFINE_PEEL_MIN_COHESION,
+    refine_peel_size: int = REFINE_PEEL_MIN_SIZE,
+    refine_max_depth: int = REFINE_MAX_DEPTH,
 ) -> np.ndarray:
     """Dispatch to the requested clustering method.
 
@@ -225,6 +290,12 @@ def cluster_sequences(
             for a refined partition to be kept (0 disables the gate).
         refine_min_gap: Minimum ``intra - inter`` identity for a refined
             partition to be kept (0 disables the gate).
+        refine_peel_cohesion: Relative cohesion at which an individual part of
+            a component that failed the gate is still reported as its own
+            cluster (0 disables peeling).
+        refine_peel_size: Minimum members for such a peeled part.
+        refine_max_depth: Levels of re-examination for parts larger than
+            ``refine_min_size``.
 
     Returns:
         (N,) int32 array of cluster labels.
@@ -245,6 +316,9 @@ def cluster_sequences(
             threshold=threshold,
             min_cohesion=refine_min_cohesion,
             min_gap=refine_min_gap,
+            peel_min_cohesion=refine_peel_cohesion,
+            peel_min_size=refine_peel_size,
+            max_depth=refine_max_depth,
         )
     else:
         raise ValueError(f"Unknown clustering method: {method}")

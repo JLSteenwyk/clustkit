@@ -112,7 +112,8 @@ same input.
   artifacts of greedy methods.
 - **Refined connected components** (default from 50% to below 90%): every pair above
   threshold shares a cluster, except that components of more than 100 members made of
-  groups much tighter than the threshold are split along those groups.
+  groups much tighter than the threshold are split along those groups, individually
+  tight groups are peeled out of loose components, and large parts are re-examined.
 - **Connected components**: Useful when every pair above threshold should be in
   the same cluster without exception. Fast, but may merge distinct families through
   transitive connections.

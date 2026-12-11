@@ -145,7 +145,9 @@ def run_one(method, input_path, truth_path, output, suite, threshold, label_colu
             "identity connected components of more than 100 members are refined "
             "with Leiden only when within-part identity exceeds the threshold by "
             ">= 30% of the remaining range and the between-part identity by "
-            ">= 0.08 (round-4 defaults)"
+            ">= 0.08; parts of >= 20 members with within-part identity excess "
+            ">= 40% are peeled from components that fail that test, and parts "
+            "> 100 members are re-examined up to 4 levels (round-5 defaults)"
             if method == "clustkit" else None
         ),
         "status": "running",

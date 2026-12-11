@@ -256,3 +256,84 @@ class TestCohesionGate:
             graph, method="refined", threshold=0.5, refine_min_cohesion=0.0, refine_min_gap=0.0
         )
         assert split[0] != split[60]
+
+
+class TestPeelingAndRecursion:
+    @staticmethod
+    def _graph(blocks, inner, cross):
+        """blocks: list of sizes; inner: identity inside each block; cross: list of (block_a, block_b, identity, n_edges)."""
+        rng = np.random.default_rng(3)
+        offsets = np.cumsum([0] + list(blocks)); edges = {}
+        for b, size in enumerate(blocks):
+            members = np.arange(offsets[b], offsets[b + 1])
+            for _ in range(12 * size):
+                a, c = sorted(rng.choice(members, size=2, replace=False).tolist())
+                edges[(a, c)] = inner[b]
+        for a_block, b_block, ident, n in cross:
+            for i in range(n):
+                edges[(int(offsets[a_block]) + i, int(offsets[b_block]) + i)] = ident
+        pairs = np.array(list(edges), dtype=np.int32)
+        sims = np.array([edges[tuple(p)] for p in pairs.tolist()], dtype=np.float32)
+        return build_similarity_graph(int(offsets[-1]), pairs, sims)
+
+    def test_tight_part_is_peeled_from_a_loose_component(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        # two loose groups near the threshold plus one tight group of 30, all in one component of 150
+        graph = self._graph([60, 60, 30], [0.56, 0.56, 0.85], [(0, 1, 0.52, 1), (1, 2, 0.52, 1)])
+        gated_only = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08, peel_min_cohesion=0.0
+        )
+        assert len(set(gated_only.tolist())) == 1  # the component as a whole fails the gate
+        peeled = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08,
+            peel_min_cohesion=0.4, peel_min_size=20,
+        )
+        tight = set(peeled[120:150].tolist()); loose = set(peeled[:120].tolist())
+        assert len(tight) == 1 and tight.isdisjoint(loose)
+        assert len(loose) == 1  # the loose remainder stays one connected component
+
+    def test_small_or_loose_parts_are_not_peeled(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        graph = self._graph([60, 60, 15], [0.56, 0.56, 0.85], [(0, 1, 0.52, 1), (1, 2, 0.52, 1)])
+        labels = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08,
+            peel_min_cohesion=0.4, peel_min_size=20,
+        )
+        assert len(set(labels.tolist())) == 1  # tight part too small to peel
+
+    def test_recursion_re_examines_large_parts(self, monkeypatch):
+        import clustkit.cluster as cluster_mod
+        # deterministic stand-in for Leiden: split every subgraph into index halves
+        monkeypatch.setattr(cluster_mod, "_leiden_clustering",
+                            lambda g, resolution=1.0, seed=42: (np.arange(g.shape[0]) >= g.shape[0] // 2).astype(np.int32))
+        graph = self._graph([60, 60, 60, 60], [0.9, 0.9, 0.9, 0.9],
+                            [(0, 1, 0.6, 3), (2, 3, 0.6, 3), (1, 2, 0.52, 1)])
+        depth1 = cluster_mod.cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08, max_depth=1)
+        depth2 = cluster_mod.cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08, max_depth=2)
+        assert len(set(depth1.tolist())) == 2
+        assert len(set(depth2.tolist())) == 4
+        for start in (0, 60, 120, 180):
+            assert len(set(depth2[start:start + 60].tolist())) == 1
+
+    def test_part_cohesions(self):
+        from clustkit.cluster import part_cohesions
+        graph = self._graph([30, 30], [0.9, 0.6], [(0, 1, 0.52, 1)])
+        labels = np.array([0] * 30 + [1] * 30)
+        coh = part_cohesions(graph, labels, 0.5)
+        assert coh[0] == pytest.approx(0.8, abs=1e-6) and coh[1] == pytest.approx(0.2, abs=1e-6)
+
+    def test_all_parts_peeled_leaves_no_remainder(self):
+        pytest.importorskip("leidenalg")
+        from clustkit.cluster import cluster_connected_refined
+        # two tight groups joined by many fairly tight edges: the gap test fails, every part is tight
+        graph = self._graph([60, 60], [0.9, 0.9], [(0, 1, 0.85, 40)])
+        labels = cluster_connected_refined(
+            graph, min_component_size=100, threshold=0.5, min_cohesion=0.3, min_gap=0.08,
+            peel_min_cohesion=0.4, peel_min_size=20,
+        )
+        assert len(labels) == 120 and labels.min() == 0
+        assert len(set(labels.tolist())) in (1, 2)

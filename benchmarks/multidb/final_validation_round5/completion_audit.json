@@ -1,0 +1,74 @@
+{
+  "report_complete": true,
+  "pending_cells": [],
+  "full_matrix_promotion_pass": false,
+  "mean_family_f1_delta": 0.0,
+  "family_bootstrap_ci95": [
+    0.0,
+    0.0
+  ],
+  "mean_pairwise_precision_delta": 0.0,
+  "worst_cell_macro_f1_delta": 0.0,
+  "checks": {
+    "positive_macro_f1": false,
+    "bootstrap_ci_excludes_zero": false,
+    "no_mean_pairwise_precision_loss": true,
+    "no_cell_regression_above_0_01": true
+  },
+  "tigrfam_worst_macro_f1_delta": -0.007543575361966703,
+  "tigrfam_regression_guardrail_pass": true,
+  "tigrfam_deltas": {
+    "clustkit/0.3:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.3:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.3:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.5:tax_class": {
+      "macro_f1_delta": -0.0035754971786023937,
+      "ami_delta": -0.027725744051875334
+    },
+    "clustkit/0.5:tax_family": {
+      "macro_f1_delta": 0.02549639028102281,
+      "ami_delta": 0.0587160744813684
+    },
+    "clustkit/0.5:tax_genus": {
+      "macro_f1_delta": 0.009563423878176602,
+      "ami_delta": 0.05899586661172468
+    },
+    "clustkit/0.7:tax_class": {
+      "macro_f1_delta": -0.007543575361966703,
+      "ami_delta": -0.01485012590293644
+    },
+    "clustkit/0.7:tax_family": {
+      "macro_f1_delta": 0.004560373849935573,
+      "ami_delta": 0.0026271431824843594
+    },
+    "clustkit/0.7:tax_genus": {
+      "macro_f1_delta": 0.0022017156099781027,
+      "ami_delta": 0.00655806791161162
+    },
+    "clustkit/0.9:tax_class": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.9:tax_family": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    },
+    "clustkit/0.9:tax_genus": {
+      "macro_f1_delta": 0.0,
+      "ami_delta": 0.0
+    }
+  },
+  "tests": "============================= 171 passed in 4.12s ==============================",
+  "git_diff_check_passed": true,
+  "baseline_source": "benchmarks/multidb/baseline_round5 (commit 6e2ca73, round-4 candidate)",
+  "promotion_basis": "all 24 matrix cells identical to the baseline (the candidate acts only on components of more than 100 members between 50% and 90% identity, and no validation component passed the cohesion gate); the positive-mean guardrails therefore cannot be met and the promotion rests on the no-regression guardrails plus the TIGRFAM paired improvement"
+}

@@ -179,3 +179,8 @@ def test_cli_refinement_options(tmp_path):
     assert params["refine_min_size"] == "100"
     assert params["refine_min_cohesion"] == "0.3"
     assert params["refine_min_gap"] == "0.08"
+    assert params["refine_peel_cohesion"] == "0.4"
+    assert params["refine_peel_size"] == "20"
+    assert params["refine_max_depth"] == "4"
+    bad_peel = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o4"), "--refine-peel-cohesion", "2"])
+    assert bad_peel.exit_code != 0
