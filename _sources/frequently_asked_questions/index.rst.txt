@@ -42,8 +42,9 @@ multi-threaded CPU execution is sufficient.
 
 **How much memory does ClustKIT require?**
 
-Memory usage depends primarily on the number of candidate pairs after LSH filtering, not
-the raw number of sequences. For a dataset of 500,000 sequences at t = 0.7, peak memory
+Memory usage depends primarily on the number of candidate pairs produced by the k-mer
+index (and the exhaustive short-sequence comparison at low thresholds), not the raw
+number of sequences. For a dataset of 500,000 sequences at t = 0.7, peak memory
 is typically under 8 GB with default settings.
 
 |

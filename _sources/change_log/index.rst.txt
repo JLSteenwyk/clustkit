@@ -6,6 +6,28 @@ Change log
 
 ^^^^^
 
+**Unreleased**
+
+- Coverage-aware edge acceptance: pairs are linked only when the best local
+  alignment spans at least ``--min-coverage`` of both sequences (default 0.8
+  below 50% identity, 0.7 at 50% and above); ``--coverage-mode shorter`` keeps
+  fragments with their full-length parents.
+  This removes spurious merges between short sequences and between multi-domain
+  proteins that share one domain.
+- Candidate generation now uses a diagonal-aware k-mer index over all sequences
+  (exact 5-mers at >=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
+  4-mers below 50%) plus exhaustive comparison of short sequences, replacing
+  MinHash/LSH buckets for alignment mode. Near-identical pairs are no longer
+  missed at 90% identity and low-identity runs are several times faster.
+- The C, Numba, and GPU Smith-Waterman kernels report the aligned span of both
+  sequences and give identical results.
+- Leiden partitioning uses a fixed random seed so repeated runs are reproducible.
+- Fixed a buffer overflow in the k-mer index scorer on long, low-complexity
+  sequences, and a reduced-alphabet encoding mismatch in hybrid candidate
+  augmentation.
+
+^^^^^
+
 **0.1.0**
 
 - Initial release

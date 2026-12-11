@@ -53,7 +53,8 @@ sequence similarity is sparse.
 		--clustering-mode accurate --threads 8
 
 For maximum sensitivity at low thresholds, use ``--clustering-mode accurate``.
-This increases the sketch size and LSH sensitivity to find more candidate pairs.
+This keeps more k-mer index candidates per sequence and compares more short
+sequences exhaustively, at the cost of additional alignments.
 
 |
 

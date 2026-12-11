@@ -128,7 +128,8 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>For maximum sensitivity at low thresholds, use <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span> <span class="pre">accurate</span></code>.
-This increases the sketch size and LSH sensitivity to find more candidate pairs.</p>
+This keeps more k-mer index candidates per sequence and compares more short
+sequences exhaustively, at the cost of additional alignments.</p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>

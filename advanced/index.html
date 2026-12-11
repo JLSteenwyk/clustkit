@@ -49,6 +49,8 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Advanced usage</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#general-usage">General usage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#identity-threshold">Identity threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#alignment-coverage">Alignment coverage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#candidate-generation">Candidate generation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#clustering-mode">Clustering mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#clustering-method">Clustering method</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#alignment-method">Alignment method</a></li>
@@ -96,10 +98,10 @@
   <section id="advanced-usage">
 <span id="advanced"></span><h1>Advanced usage<a class="headerlink" href="#advanced-usage" title="Link to this heading"></a></h1>
 <hr class="docutils" />
-<p>ClustKIT clusters protein sequences through a six-phase pipeline: MinHash sketching,
-LSH candidate generation, banded Smith-Waterman alignment, similarity graph construction,
-graph partitioning, and representative selection. Many aspects of this pipeline
-can be tuned via command-line options.</p>
+<p>ClustKIT clusters protein sequences through a six-phase pipeline: k-mer index
+candidate generation, banded Smith-Waterman alignment, coverage-aware edge
+acceptance, similarity graph construction, graph partitioning, and representative
+selection. Many aspects of this pipeline can be tuned via command-line options.</p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>
@@ -124,21 +126,79 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">0.9</span></code></p>
-<p>For protein alignment clustering at 90% identity and above, ClustKIT uses shorter
-2-mer sketches and at least 32 single-position LSH tables to preserve near-duplicate
-candidate recall. Search and database indexing retain their separate LSH defaults.</p>
+<p>Identity is the number of identical aligned residues in the best local alignment
+divided by the length of the shorter sequence, the same definition used by CD-HIT.
+A pair is linked only when it also satisfies the alignment coverage rule described
+below.</p>
+<div class="line-block">
+<div class="line"><br /></div>
+</div>
+</section>
+<section id="alignment-coverage">
+<h2>Alignment coverage<a class="headerlink" href="#alignment-coverage" title="Link to this heading"></a></h2>
+<p>Local alignments can score well on a shared domain or a short fragment while
+leaving most of one sequence unaligned. <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> sets the fraction of
+sequence length that the best local alignment must span for two sequences to be
+linked. Its default is threshold-aware: 0.8 below 50% identity, where chance
+local alignments between short sequences are common, and 0.7 at 50% identity
+and above, where they are rare and the rule only needs to separate multi-domain
+architectures while tolerating domain-boundary variation. <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code>
+controls which sequences the rule applies to:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">both</span></code> – The alignment must cover at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of both
+sequences (default). Two-domain proteins that share one domain are kept apart,
+and short fragments do not merge with full-length sequences.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">shorter</span></code> – The alignment must cover at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of the
+shorter sequence only. Fragments cluster with their full-length parents, but
+shared domains can link different architectures.</p></li>
+</ul>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># default: 70% coverage of both sequences at 50% identity</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5
+
+<span class="c1"># stricter, MMseqs2-like 80% coverage at any threshold</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.7<span class="w"> </span>--min-coverage<span class="w"> </span><span class="m">0</span>.8
+
+<span class="c1"># fragment-tolerant clustering</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--coverage-mode<span class="w"> </span>shorter
+
+<span class="c1"># disable the coverage requirement entirely</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--min-coverage<span class="w"> </span><span class="m">0</span>
+</pre></div>
+</div>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> 0.8 below 50% identity and 0.7 otherwise, <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">both</span></code></p>
+<div class="line-block">
+<div class="line"><br /></div>
+</div>
+</section>
+<section id="candidate-generation">
+<h2>Candidate generation<a class="headerlink" href="#candidate-generation" title="Link to this heading"></a></h2>
+<p>Before alignment, every sequence is scored against a k-mer index of the whole
+input. Shared k-mers that fall on a consistent alignment diagonal rank the
+targets, and the best-scoring targets per query become alignment candidates. The
+alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
+identity and above, 5-mers on a 9-letter reduced alphabet between 50% and 70%,
+and reduced-alphabet 4-mers below 50%.</p>
+<p>K-mer prefilters lose sensitivity for short sequences at low identity, so
+sequences below a mode-dependent length (150 residues below 50% identity and 80
+residues between 50% and 70% in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode) are compared exhaustively
+against every sequence whose length ratio could satisfy the coverage rule.</p>
 <div class="line-block">
 <div class="line"><br /></div>
 </div>
 </section>
 <section id="clustering-mode">
 <h2>Clustering mode<a class="headerlink" href="#clustering-mode" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code> option provides threshold-aware presets that automatically
-configure sketch size, LSH sensitivity, and other internal parameters.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code> option provides threshold-aware presets that configure
+how many k-mer index candidates are kept per sequence and the short-sequence
+length below which sequences are compared exhaustively. In <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>
+mode the presets configure sketch size and LSH sensitivity instead.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code> – Good accuracy/speed trade-off (default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">accurate</span></code> – Maximum sensitivity, slower</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fast</span></code> – Speed-optimized, lower sensitivity at low thresholds</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code> – 256 candidates per sequence; exhaustive comparison below 150
+residues under 50% identity and below 80 residues between 50% and 70% (default)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">accurate</span></code> – 512 candidates per sequence; exhaustive comparison below 200 and
+100 residues respectively. Slower.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fast</span></code> – 128 candidates per sequence and no exhaustive short-sequence
+comparison. Lower sensitivity for short sequences at low thresholds.</p></li>
 </ul>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--clustering-mode<span class="w"> </span>accurate
 </pre></div>
@@ -161,6 +221,12 @@ component becomes one cluster. Fast but may merge distinct families.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">greedy</span></code> – Greedy centroid-based clustering. Processes sequences by descending degree;
 each unassigned high-degree node claims its unassigned neighbors.</p></li>
 </ul>
+<p>Connected components give the highest family recall between 50% and 90% identity on
+curated domain families, but they link sequences transitively. When finer,
+taxonomy-consistent clusters are preferred at these thresholds (for example when
+clustering one protein family across many species), <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">leiden</span></code>
+produces about the same number of clusters with markedly higher within-family
+taxonomic agreement.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Automatic threshold-aware partitioning (default)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--cluster-method<span class="w"> </span>auto
 
@@ -245,8 +311,9 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </section>
 <section id="lsh-sensitivity">
 <h2>LSH sensitivity<a class="headerlink" href="#lsh-sensitivity" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code> option overrides the LSH sensitivity set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code>.
-Higher sensitivity finds more candidate pairs but is slower.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code> option overrides the LSH sensitivity set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code>
+when <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code> is used. It has no effect in the default alignment mode,
+which does not use LSH. Higher sensitivity finds more candidate pairs but is slower.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">low</span></code> – Fewer candidates, faster</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">medium</span></code> – Balanced</p></li>
@@ -262,9 +329,9 @@ Higher sensitivity finds more candidate pairs but is slower.</p>
 </section>
 <section id="sketch-size">
 <h2>Sketch size<a class="headerlink" href="#sketch-size" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code> option sets the number of MinHash signatures per sequence.
-Larger sketches improve candidate recall but increase memory usage. Overrides the
-value set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code> option sets the number of MinHash signatures per sequence in
+<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code> mode. Larger sketches improve candidate recall but increase
+memory usage. Overrides the value set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code>.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>--sketch-size<span class="w"> </span><span class="m">256</span>
 </pre></div>
 </div>
@@ -275,7 +342,8 @@ value set by <code class="docutils literal notranslate"><span class="pre">--clus
 </section>
 <section id="k-mer-size">
 <h2>K-mer size<a class="headerlink" href="#k-mer-size" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">-k</span></code> / <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code> option sets the k-mer length for MinHash sketching.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">-k</span></code> / <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code> option sets the k-mer length for MinHash sketching in
+<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code> mode.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-k<span class="w"> </span><span class="m">3</span>
 </pre></div>
 </div>
@@ -368,38 +436,50 @@ panels provide a quick sanity check of clustering granularity.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">cpu</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--cluster-method</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">leiden</span></code>, <code class="docutils literal notranslate"><span class="pre">connected</span></code>, or <code class="docutils literal notranslate"><span class="pre">greedy</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">leiden</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">leiden</span></code>, <code class="docutils literal notranslate"><span class="pre">connected</span></code>, or <code class="docutils literal notranslate"><span class="pre">greedy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--alignment</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code> (SW, accurate) or <code class="docutils literal notranslate"><span class="pre">kmer</span></code> (fast)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code></p></td>
+<td><p>Minimum fraction of sequence length the alignment must span (0 disables)</p></td>
+<td><p>0.8 below 50% identity, 0.7 otherwise</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">both</span></code> sequences or the <code class="docutils literal notranslate"><span class="pre">shorter</span></code> sequence only</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code></p></td>
+<td><p>Recover and globally confirm borderline alignment pairs</p></td>
+<td><p>off</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code>, <code class="docutils literal notranslate"><span class="pre">accurate</span></code>, or <code class="docutils literal notranslate"><span class="pre">fast</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
-<td><p>LSH sensitivity: <code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
+<td><p>LSH sensitivity (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>): <code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
 <td><p>per mode</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
-<td><p>MinHash sketch size</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
+<td><p>MinHash sketch size (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>128</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
-<td><p>K-mer size for sketching</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
+<td><p>K-mer size for sketching (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>5</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid</span></code>, or <code class="docutils literal notranslate"><span class="pre">most_connected</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
 <td><p>Output format: <code class="docutils literal notranslate"><span class="pre">tsv</span></code> or <code class="docutils literal notranslate"><span class="pre">cdhit</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tsv</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
 <td><p>Generate cluster size distribution plot</p></td>
 <td><p>off</p></td>
 </tr>

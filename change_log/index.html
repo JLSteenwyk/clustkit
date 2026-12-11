@@ -79,6 +79,27 @@
   <section id="change-log">
 <span id="id1"></span><h1>Change log<a class="headerlink" href="#change-log" title="Link to this heading"></a></h1>
 <hr class="docutils" />
+<p><strong>Unreleased</strong></p>
+<ul class="simple">
+<li><p>Coverage-aware edge acceptance: pairs are linked only when the best local
+alignment spans at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of both sequences (default 0.8
+below 50% identity, 0.7 at 50% and above); <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">shorter</span></code> keeps
+fragments with their full-length parents.
+This removes spurious merges between short sequences and between multi-domain
+proteins that share one domain.</p></li>
+<li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
+(exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
+4-mers below 50%) plus exhaustive comparison of short sequences, replacing
+MinHash/LSH buckets for alignment mode. Near-identical pairs are no longer
+missed at 90% identity and low-identity runs are several times faster.</p></li>
+<li><p>The C, Numba, and GPU Smith-Waterman kernels report the aligned span of both
+sequences and give identical results.</p></li>
+<li><p>Leiden partitioning uses a fixed random seed so repeated runs are reproducible.</p></li>
+<li><p>Fixed a buffer overflow in the k-mer index scorer on long, low-complexity
+sequences, and a reduced-alphabet encoding mismatch in hybrid candidate
+augmentation.</p></li>
+</ul>
+<hr class="docutils" />
 <p><strong>0.1.0</strong></p>
 <ul class="simple">
 <li><p>Initial release</p></li>
