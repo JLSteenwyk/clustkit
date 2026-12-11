@@ -100,9 +100,14 @@ threshold (mean within-part identity at least 30% of the remaining identity
 range above the threshold and 0.08 above the between-part identity). Curated
 seed families chained near the threshold stay whole; families of close
 orthologs joined by near-threshold edges are split into taxonomy-consistent
-groups. <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code> and
-<code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code> expose the gates; <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code>
-restores plain connected components.</p></li>
+groups. When a component fails those tests, parts of at least 20 members
+whose own within-part identity exceeds the threshold by 40% of the
+remaining range are still reported as clusters and the loose remainder is
+re-split into connected components; parts larger than 100 members are
+re-examined recursively (up to four levels). <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code>, <code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code> and <code class="docutils literal notranslate"><span class="pre">--refine-max-depth</span></code> expose the rules;
+<code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> restores plain connected components.</p></li>
 <li><p>Candidate generation now uses a diagonal-aware k-mer index over all sequences
 (exact 5-mers at &gt;=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
 4-mers below 50%) plus exhaustive comparison of short sequences, replacing

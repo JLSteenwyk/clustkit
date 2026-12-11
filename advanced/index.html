@@ -245,8 +245,17 @@ at least <code class="docutils literal notranslate"><span class="pre">--refine-m
 0.65 at a 50% threshold and 0.79 at 70%), and it must exceed the mean between-part
 identity by at least <code class="docutils literal notranslate"><span class="pre">--refine-min-gap</span></code> (default 0.08). Components whose members
 are all near the threshold, as in curated seed alignments, therefore stay whole,
-while chains of tight groups are split. Setting both gates to 0 refines every large
-component unconditionally; <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> disables refinement.</p>
+while chains of tight groups are split. When a component fails those tests, parts
+that are individually tight are still reported: a part with at least
+<code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code> members (default 20) whose own within-part identity exceeds
+the threshold by at least <code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code> of the remaining range (default
+0.40, so 0.70 at a 50% threshold) becomes a cluster, and the loose remainder is
+re-split into connected components. Parts larger than <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code> produced
+by either step are examined again, up to <code class="docutils literal notranslate"><span class="pre">--refine-max-depth</span></code> levels (default 4),
+so a family of many close orthologs resolves down to its tight groups while a
+curated family chained near the threshold is never touched. Setting the gates and
+<code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code> to 0 refines every large component unconditionally;
+<code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">connected</span></code> disables refinement.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Automatic threshold-aware partitioning (default)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--cluster-method<span class="w"> </span>auto
 
@@ -471,51 +480,63 @@ panels provide a quick sanity check of clustering granularity.</p>
 <td><p>Minimum within-part minus between-part identity</p></td>
 <td><p>0.08</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--alignment</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--refine-peel-cohesion</span></code></p></td>
+<td><p>Relative cohesion at which an individually tight part of a component that failed the gate is still reported (0 disables)</p></td>
+<td><p>0.40</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--refine-peel-size</span></code></p></td>
+<td><p>Minimum members for a peeled part</p></td>
+<td><p>20</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--refine-max-depth</span></code></p></td>
+<td><p>Levels of re-examination for parts larger than <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code></p></td>
+<td><p>4</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--alignment</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code> (SW, accurate) or <code class="docutils literal notranslate"><span class="pre">kmer</span></code> (fast)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">align</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span></code></p></td>
 <td><p>Identity denominator: the <code class="docutils literal notranslate"><span class="pre">shorter</span></code> sequence or <code class="docutils literal notranslate"><span class="pre">alignment</span></code> columns</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">shorter</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code></p></td>
 <td><p>Minimum fraction of sequence length the alignment must span (0 disables)</p></td>
 <td><p>0.8 below 50% identity, 0.7 otherwise</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">both</span></code> sequences or the <code class="docutils literal notranslate"><span class="pre">shorter</span></code> sequence only</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code></p></td>
 <td><p>Recover and globally confirm borderline alignment pairs</p></td>
 <td><p>off</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code>, <code class="docutils literal notranslate"><span class="pre">accurate</span></code>, or <code class="docutils literal notranslate"><span class="pre">fast</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">balanced</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code></p></td>
 <td><p>LSH sensitivity (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>): <code class="docutils literal notranslate"><span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">medium</span></code>, <code class="docutils literal notranslate"><span class="pre">high</span></code></p></td>
 <td><p>per mode</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--sketch-size</span></code></p></td>
 <td><p>MinHash sketch size (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>128</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--kmer-size</span></code></p></td>
 <td><p>K-mer size for sketching (<code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>)</p></td>
 <td><p>5</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid</span></code>, or <code class="docutils literal notranslate"><span class="pre">most_connected</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
 <td><p>Output format: <code class="docutils literal notranslate"><span class="pre">tsv</span></code> or <code class="docutils literal notranslate"><span class="pre">cdhit</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tsv</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--plot</span></code></p></td>
 <td><p>Generate cluster size distribution plot</p></td>
 <td><p>off</p></td>
 </tr>

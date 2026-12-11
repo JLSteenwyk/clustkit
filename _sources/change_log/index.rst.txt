@@ -27,9 +27,14 @@ Change log
   range above the threshold and 0.08 above the between-part identity). Curated
   seed families chained near the threshold stay whole; families of close
   orthologs joined by near-threshold edges are split into taxonomy-consistent
-  groups. ``--refine-min-size``, ``--refine-min-cohesion`` and
-  ``--refine-min-gap`` expose the gates; ``--cluster-method connected``
-  restores plain connected components.
+  groups. When a component fails those tests, parts of at least 20 members
+  whose own within-part identity exceeds the threshold by 40% of the
+  remaining range are still reported as clusters and the loose remainder is
+  re-split into connected components; parts larger than 100 members are
+  re-examined recursively (up to four levels). ``--refine-min-size``,
+  ``--refine-min-cohesion``, ``--refine-min-gap``, ``--refine-peel-cohesion``,
+  ``--refine-peel-size`` and ``--refine-max-depth`` expose the rules;
+  ``--cluster-method connected`` restores plain connected components.
 - Candidate generation now uses a diagonal-aware k-mer index over all sequences
   (exact 5-mers at >=70% identity, reduced-alphabet 5-mers at 50-70%, reduced
   4-mers below 50%) plus exhaustive comparison of short sequences, replacing
