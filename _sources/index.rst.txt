@@ -7,8 +7,9 @@ Cluster protein sequences
 
 .. container:: docs-intro
 
-   ClustKIT groups protein sequences from FASTA or FASTQ files and
-   selects a representative sequence for each cluster.
+   ClustKIT is an open-source command-line tool for protein sequence
+   clustering. It reads FASTA or FASTQ files and writes cluster assignments
+   and one representative protein per cluster.
 
    .. container:: docs-home-actions
 
@@ -34,7 +35,20 @@ At 90% identity, the six proteins form three clusters. Open
 ``seq4`` and ``seq5`` together, and ``seq6`` on its own.
 
 See the :doc:`installation guide <getting_started/index>` for virtual
-environments, GPU support, and the indexed CPU engine in ClustKIT 0.2.0.
+environments, GPU support, and the indexed CPU engine in ClustKIT |release|.
+
+Which sequence identity threshold should I use?
+-----------------------------------------------
+
+To group similar proteins, start with the default 90% identity threshold
+(``-t 0.9``). At 70% and above, the indexed CPU engine checks each protein
+against its representative. Two members of the same cluster can still
+:ref:`fall below the cutoff with each other <pairwise-cutoff>`.
+
+To explore more distant protein families, try 30% or 50% identity
+(``-t 0.3`` or ``-t 0.5``). Below 70%, the indexed engine uses weighted
+Leiden clustering. Indirect links can connect proteins that fall below the
+cutoff. See the :doc:`low-identity tutorial <tutorials/index>` for examples.
 
 Explore the docs
 ----------------
@@ -56,9 +70,15 @@ Explore the docs
 Citation
 --------
 
-If you use ClustKIT, cite Jacob L. Steenwyk,
-`ClustKIT <https://github.com/JLSteenwyk/ClustKIT>`__,
-and include the software version or commit used for your analysis.
+Cite the version used in your analysis. Run ``clustkit --version`` to
+check the installed version.
+
+   Steenwyk, Jacob L. *ClustKIT* (version |release|). Computer software.
+   `GitHub <https://github.com/JLSteenwyk/clustkit>`__.
+
+Find the `ClustKIT package on PyPI <https://pypi.org/project/clustkit/>`__
+or check the :ref:`benchmark version and dependencies <benchmark-version>`
+when reproducing an analysis.
 
 .. toctree::
    :caption: Get started

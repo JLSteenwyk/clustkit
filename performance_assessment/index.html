@@ -7,16 +7,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Performance assessment &mdash; ClustKIT  documentation</title>
+<title>ClustKIT benchmarks and reproducibility</title>
+
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
 
   
     <link rel="shortcut icon" href="../_static/logo.png"/>
+    <link rel="canonical" href="https://jlsteenwyk.com/clustkit/performance_assessment/" />
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/documentation_options.js?v=938c9ccc"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script>if (location.hostname === 'jlsteenwyk.com') {
@@ -28,7 +30,24 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Frequently asked questions" href="../frequently_asked_questions/index.html" />
-    <link rel="prev" title="Clustering options" href="../advanced/index.html" /> 
+    <link rel="prev" title="Clustering options" href="../advanced/index.html" />
+ 
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
+<link rel="help" type="text/plain" href="../llms.txt" title="ClustKIT documentation index">
+
+<meta name="description" content="Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering.">
+<meta property="og:title" content="ClustKIT benchmarks and reproducibility">
+<meta property="og:description" content="Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering.">
+<meta property="og:site_name" content="ClustKIT">
+<meta property="og:url" content="https://jlsteenwyk.com/clustkit/performance_assessment/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://jlsteenwyk.com/clustkit/_static/img/logo.png">
+<meta property="og:image:alt" content="ClustKIT logo">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "about": {"@id": "https://jlsteenwyk.com/clustkit/#software", "name": "ClustKIT", "url": "https://jlsteenwyk.com/clustkit/"}, "description": "Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering.", "headline": "ClustKIT benchmarks and reproducibility", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "ClustKIT documentation", "url": "https://jlsteenwyk.com/clustkit/"}, "url": "https://jlsteenwyk.com/clustkit/performance_assessment/"}</script>
+
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -60,9 +79,10 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Performance assessment</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#protein-family-recovery-and-speedup">Protein family recovery and speedup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#indexed-cpu-engine">Indexed CPU engine</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#reproduce-the-benchmark-environment">Reproduce the benchmark environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#which-version-of-clustkit-was-benchmarked">Which version of ClustKIT was benchmarked?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-did-the-validation-checks-show">What did the validation checks show?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#historical-protein-family-recovery-and-speedup">Historical protein family recovery and speedup</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
@@ -138,8 +158,44 @@
              
   <section id="performance-assessment">
 <h1>Performance assessment<a class="headerlink" href="#performance-assessment" title="Link to this heading"></a></h1>
-<section id="protein-family-recovery-and-speedup">
-<h2>Protein family recovery and speedup<a class="headerlink" href="#protein-family-recovery-and-speedup" title="Link to this heading"></a></h2>
+<section id="indexed-cpu-engine">
+<h2>Indexed CPU engine<a class="headerlink" href="#indexed-cpu-engine" title="Link to this heading"></a></h2>
+<p>The indexed engine in ClustKIT 0.2.0 uses unbanded Smith–Waterman alignments.
+Below 70% identity it combines evidence from sequence ends with weighted
+Leiden clustering. At 70% and above it verifies each member against its
+representative.</p>
+<p>Check the engine in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> before comparing
+runs. See <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> for the settings that select each pipeline.</p>
+</section>
+<section id="which-version-of-clustkit-was-benchmarked">
+<span id="benchmark-version"></span><span id="reproduce-the-benchmark-environment"></span><h2>Which version of ClustKIT was benchmarked?<a class="headerlink" href="#which-version-of-clustkit-was-benchmarked" title="Link to this heading"></a></h2>
+<p>The benchmark used a development snapshot labeled <code class="docutils literal notranslate"><span class="pre">0.1.2</span></code>. Its indexed
+engine first shipped in the
+<a class="reference external" href="https://github.com/JLSteenwyk/clustkit/releases/tag/v0.2.0">ClustKIT 0.2.0 release</a>. To use the same versions of the
+graph libraries on Linux x86-64 with CPython 3.10, run</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">clustkit</span><span class="o">==</span><span class="m">0</span>.2.0<span class="w"> </span><span class="nv">leidenalg</span><span class="o">==</span><span class="m">0</span>.11.0<span class="w"> </span><span class="nv">igraph</span><span class="o">==</span><span class="m">1</span>.0.0
+</pre></div>
+</div>
+<p>The benchmark snapshot fingerprint was
+<code class="docutils literal notranslate"><span class="pre">b70daa5d0ad8b43fe13a14b5f627311f35202a26c00aac7aa584cb503a30b723</span></code>.
+It includes compiled files and predates the version update. The release
+uses the same clustering source. On eight historical control runs,
+Leidenalg 0.12.0 changed some cluster numbers while preserving membership
+and representative sequences.</p>
+</section>
+<section id="what-did-the-validation-checks-show">
+<h2>What did the validation checks show?<a class="headerlink" href="#what-did-the-validation-checks-show" title="Link to this heading"></a></h2>
+<p>The benchmarked build passed all 37 primary checks and 23 of 24
+follow-up checks. At 30% identity, a cluster that combined distinct
+TIGRFAM families lowered mean precision by 0.00873 relative to the
+starting build in the follow-up evaluation. The
+<a class="reference external" href="https://github.com/JLSteenwyk/clustkit/releases/tag/v0.2.0">release notes</a>
+describe the checks and the results of testing the packaged software.</p>
+</section>
+<section id="historical-protein-family-recovery-and-speedup">
+<span id="protein-family-recovery-and-speedup"></span><h2>Historical protein family recovery and speedup<a class="headerlink" href="#historical-protein-family-recovery-and-speedup" title="Link to this heading"></a></h2>
+<p>The figure below describes an earlier build of ClustKIT. It predates
+the indexed CPU engine in version 0.2.0.</p>
 <p>The left panel compares cluster assignments with 56 Pfam families across
 22,343 sequences. An adjusted Rand index of 1 means the assignments agree
 perfectly with the family labels. The right panel shows the speedup
@@ -151,30 +207,6 @@ as the number of CPU threads increases.</p>
 <p><span class="caption-text">Historical results for an earlier build of ClustKIT.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-</section>
-<section id="indexed-cpu-engine">
-<h2>Indexed CPU engine<a class="headerlink" href="#indexed-cpu-engine" title="Link to this heading"></a></h2>
-<p>The indexed engine in ClustKIT 0.2.0 uses unbanded Smith–Waterman alignments.
-Below 70% identity it combines evidence from sequence ends with weighted
-Leiden clustering. At 70% and above it verifies each member against its
-representative.</p>
-<p>Check the engine in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> before comparing
-runs. See <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> for the settings that select each pipeline.</p>
-</section>
-<section id="reproduce-the-benchmark-environment">
-<h2>Reproduce the benchmark environment<a class="headerlink" href="#reproduce-the-benchmark-environment" title="Link to this heading"></a></h2>
-<p>The benchmark used a development snapshot labeled <code class="docutils literal notranslate"><span class="pre">0.1.2</span></code>. Its indexed
-engine first shipped in ClustKIT 0.2.0. To use the same versions of the
-graph libraries on Linux x86-64 with CPython 3.10, run</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">clustkit</span><span class="o">==</span><span class="m">0</span>.2.0<span class="w"> </span><span class="nv">leidenalg</span><span class="o">==</span><span class="m">0</span>.11.0<span class="w"> </span><span class="nv">igraph</span><span class="o">==</span><span class="m">1</span>.0.0
-</pre></div>
-</div>
-<p>The benchmark snapshot fingerprint was
-<code class="docutils literal notranslate"><span class="pre">b70daa5d0ad8b43fe13a14b5f627311f35202a26c00aac7aa584cb503a30b723</span></code>.
-It includes compiled files and predates the version update. The release
-uses the same clustering source. On eight historical control runs,
-Leidenalg 0.12.0 changed some cluster numbers while preserving membership
-and representative sequences.</p>
 </section>
 </section>
 

@@ -7,16 +7,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Frequently asked questions &mdash; ClustKIT  documentation</title>
+<title>Protein clustering FAQ — ClustKIT</title>
+
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
 
   
     <link rel="shortcut icon" href="../_static/logo.png"/>
+    <link rel="canonical" href="https://jlsteenwyk.com/clustkit/frequently_asked_questions/" />
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/documentation_options.js?v=938c9ccc"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script>if (location.hostname === 'jlsteenwyk.com') {
@@ -28,7 +30,24 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="About" href="../about/index.html" />
-    <link rel="prev" title="Performance assessment" href="../performance_assessment/index.html" /> 
+    <link rel="prev" title="Performance assessment" href="../performance_assessment/index.html" />
+ 
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
+<link rel="help" type="text/plain" href="../llms.txt" title="ClustKIT documentation index">
+
+<meta name="description" content="How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements.">
+<meta property="og:title" content="Protein clustering FAQ — ClustKIT">
+<meta property="og:description" content="How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements.">
+<meta property="og:site_name" content="ClustKIT">
+<meta property="og:url" content="https://jlsteenwyk.com/clustkit/frequently_asked_questions/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://jlsteenwyk.com/clustkit/_static/img/logo.png">
+<meta property="og:image:alt" content="ClustKIT logo">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "about": {"@id": "https://jlsteenwyk.com/clustkit/#software", "name": "ClustKIT", "url": "https://jlsteenwyk.com/clustkit/"}, "description": "How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements.", "headline": "Protein clustering FAQ \u2014 ClustKIT", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "ClustKIT documentation", "url": "https://jlsteenwyk.com/clustkit/"}, "url": "https://jlsteenwyk.com/clustkit/frequently_asked_questions/"}</script>
+
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -60,7 +79,17 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Frequently asked questions</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Frequently asked questions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#what-types-of-sequences-does-clustkit-support">What types of sequences does ClustKIT support?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#how-does-clustkit-differ-from-cd-hit-or-mmseqs2">How does ClustKIT differ from CD-HIT or MMseqs2?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#when-should-i-use-leiden-vs-connected-components-vs-greedy">When should I use Leiden vs. connected components vs. greedy?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#does-every-pair-in-a-cluster-meet-the-cutoff">Does every pair in a cluster meet the cutoff?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#which-sequence-is-reported-as-a-cluster-s-representative">Which sequence is reported as a cluster’s representative?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#do-i-need-a-gpu">Do I need a GPU?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#how-much-memory-does-clustkit-require">How much memory does ClustKIT require?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#i-am-having-trouble-installing-clustkit-what-should-i-do">I am having trouble installing ClustKIT, what should I do?</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
@@ -139,29 +168,38 @@
 for CPython 3.10 through 3.14. Other platforms may require a source
 build with C++17 and OpenMP. Check <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> for <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code>.</p>
 </div>
-<p><strong>What types of sequences does ClustKIT support?</strong></p>
+<section id="what-types-of-sequences-does-clustkit-support">
+<h2>What types of sequences does ClustKIT support?<a class="headerlink" href="#what-types-of-sequences-does-clustkit-support" title="Link to this heading"></a></h2>
 <p>ClustKIT currently supports protein sequences in FASTA or FASTQ format.</p>
-<p><strong>How does ClustKIT differ from CD-HIT or MMseqs2?</strong></p>
+</section>
+<section id="how-does-clustkit-differ-from-cd-hit-or-mmseqs2">
+<h2>How does ClustKIT differ from CD-HIT or MMseqs2?<a class="headerlink" href="#how-does-clustkit-differ-from-cd-hit-or-mmseqs2" title="Link to this heading"></a></h2>
 <p>CD-HIT uses a greedy representative search. MMseqs2 supports set cover. ClustKIT’s indexed CPU engine builds a graph
 from unbanded Smith–Waterman alignments. It weighs terminal support,
 composition and partial matches when recovering families. From 70%
 identity it requires a verified match to each cluster’s representative.
 Speed and precision depend on the workflow and dataset.</p>
-<p><strong>When should I use Leiden vs. connected components vs. greedy?</strong></p>
+</section>
+<section id="when-should-i-use-leiden-vs-connected-components-vs-greedy">
+<h2>When should I use Leiden vs. connected components vs. greedy?<a class="headerlink" href="#when-should-i-use-leiden-vs-connected-components-vs-greedy" title="Link to this heading"></a></h2>
 <p>Start with <code class="docutils literal notranslate"><span class="pre">--cluster-method</span> <span class="pre">auto</span></code>. In the indexed engine this uses
 weighted Leiden below 70% identity and representative-based agreement
 from 70% onward. Manual settings select the configurable pipeline. Choose
 <code class="docutils literal notranslate"><span class="pre">connected</span></code> to keep all detected links together, including chains,
 <code class="docutils literal notranslate"><span class="pre">greedy</span></code> for a degree-ordered search or <code class="docutils literal notranslate"><span class="pre">refined</span></code> to split large
 connected groups by cohesion. Check <a class="reference internal" href="../advanced/index.html#advanced"><span class="std std-ref">Clustering options</span></a> for the differences.</p>
-<p><strong>Does every pair in a cluster meet the cutoff?</strong></p>
+</section>
+<section id="does-every-pair-in-a-cluster-meet-the-cutoff">
+<span id="pairwise-cutoff"></span><h2>Does every pair in a cluster meet the cutoff?<a class="headerlink" href="#does-every-pair-in-a-cluster-meet-the-cutoff" title="Link to this heading"></a></h2>
 <p>No. For example, A and C can each meet 90% identity to B and fall below
-90% with each other. Above or at 70% the indexed engine can keep all three
+90% with each other. At or above 70% the indexed engine can keep all three
 together with B as representative. Below 70% it can join distant members
 through intermediate sequences and use end-to-end alignment to rescue local
 near misses. At those cutoffs even matches to the representative can fail
 the local test.</p>
-<p><strong>Which sequence is reported as a cluster’s representative?</strong></p>
+</section>
+<section id="which-sequence-is-reported-as-a-cluster-s-representative">
+<h2>Which sequence is reported as a cluster’s representative?<a class="headerlink" href="#which-sequence-is-reported-as-a-cluster-s-representative" title="Link to this heading"></a></h2>
 <p>The default, <code class="docutils literal notranslate"><span class="pre">--representative</span> <span class="pre">median</span></code>, prefers the member nearest the
 cluster’s median length, breaking ties toward longer sequences. From 70%
 identity, the indexed engine restricts that choice to verified centers.
@@ -169,18 +207,25 @@ The ID of an identical copy can depend on input order. Use <code class="docutils
 the CD-HIT convention, <code class="docutils literal notranslate"><span class="pre">centroid</span></code> for the highest mean similarity, or
 <code class="docutils literal notranslate"><span class="pre">most_connected</span></code> for the most graph edges. These alternatives use the
 configurable pipeline and can change cluster membership.</p>
-<p><strong>Do I need a GPU?</strong></p>
+</section>
+<section id="do-i-need-a-gpu">
+<h2>Do I need a GPU?<a class="headerlink" href="#do-i-need-a-gpu" title="Link to this heading"></a></h2>
 <p>No. The indexed engine uses the CPU and accepts <code class="docutils literal notranslate"><span class="pre">--threads</span></code>. GPU requests
 select a different search and alignment pipeline. GPU results can differ.</p>
-<p><strong>How much memory does ClustKIT require?</strong></p>
+</section>
+<section id="how-much-memory-does-clustkit-require">
+<h2>How much memory does ClustKIT require?<a class="headerlink" href="#how-much-memory-does-clustkit-require" title="Link to this heading"></a></h2>
 <p>Memory usage depends on the total residues, candidate density, threshold
 and accepted graph. Estimate peak memory with a representative subset that
 includes long proteins and densely connected families.</p>
-<p><strong>I am having trouble installing ClustKIT, what should I do?</strong></p>
+</section>
+<section id="i-am-having-trouble-installing-clustkit-what-should-i-do">
+<h2>I am having trouble installing ClustKIT, what should I do?<a class="headerlink" href="#i-am-having-trouble-installing-clustkit-what-should-i-do" title="Link to this heading"></a></h2>
 <p>Please install ClustKIT using a virtual environment as described in the <a class="reference internal" href="../getting_started/index.html"><span class="doc">installation guide</span></a>.
 If you are still running into issues after installing in a virtual environment, please open an
 issue on <a class="reference external" href="https://github.com/JLSteenwyk/ClustKIT/issues">GitHub</a> or contact the developer
 via <a class="reference external" href="https://jlsteenwyk.com/contact.html">email</a>.</p>
+</section>
 </section>
 
 

@@ -1,0 +1,21 @@
+# ClustKIT
+
+> Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.
+
+## Documentation
+
+- [ClustKIT — Protein sequence clustering](https://jlsteenwyk.com/clustkit/) — Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.
+- [Install ClustKIT and run your first protein clustering analysis](https://jlsteenwyk.com/clustkit/getting_started/) — Install ClustKIT with pip or from source, check the indexed CPU engine, and interpret clusters.tsv, representatives.fasta and run_info.json.
+- [Protein clustering tutorials — ClustKIT](https://jlsteenwyk.com/clustkit/tutorials/) — Run ClustKIT at low sequence identity, compare clustering methods, use GPU acceleration, select representatives and export CD-HIT-compatible output.
+- [ClustKIT command-line options and identity thresholds](https://jlsteenwyk.com/clustkit/advanced/) — Set sequence identity, alignment coverage, clustering method and thread count. Learn when ClustKIT uses weighted Leiden or checks each representative.
+- [Protein clustering FAQ — ClustKIT](https://jlsteenwyk.com/clustkit/frequently_asked_questions/) — How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements.
+- [ClustKIT benchmarks and reproducibility](https://jlsteenwyk.com/clustkit/performance_assessment/) — Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering.
+- [About ClustKIT — Developer and support](https://jlsteenwyk.com/clustkit/about/) — Find the developer of ClustKIT, report a protein clustering issue on GitHub or contact Jacob L. Steenwyk.
+- [ClustKIT release notes](https://jlsteenwyk.com/clustkit/change_log/) — Track changes to protein clustering algorithms, identity and coverage settings, native CPU support and command-line options in ClustKIT.
+- [Related phylogenetics tools — ClipKIT and PhyKIT](https://jlsteenwyk.com/clustkit/other_software/) — Explore ClipKIT for trimming multiple sequence alignments and PhyKIT for analyzing alignments and phylogenetic trees after protein clustering.
+
+## Software
+
+- [Source code](https://github.com/JLSteenwyk/clustkit)
+- [Python package](https://pypi.org/project/clustkit/)
+- [Release 0.2.0](https://github.com/JLSteenwyk/clustkit/releases/tag/v0.2.0)

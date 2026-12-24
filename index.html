@@ -7,16 +7,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cluster protein sequences &mdash; ClustKIT  documentation</title>
+<title>ClustKIT — Protein sequence clustering</title>
+
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/custom.css?v=93190262" />
 
   
     <link rel="shortcut icon" href="_static/logo.png"/>
+    <link rel="canonical" href="https://jlsteenwyk.com/clustkit/" />
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="_static/documentation_options.js?v=938c9ccc"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script>if (location.hostname === 'jlsteenwyk.com') {
@@ -27,7 +29,26 @@
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Installation and first run" href="getting_started/index.html" /> 
+    <link rel="next" title="Installation and first run" href="getting_started/index.html" />
+ 
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<link rel="help" type="text/plain" href="llms.txt" title="ClustKIT documentation index">
+
+<meta name="description" content="Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.">
+<meta property="og:title" content="ClustKIT — Protein sequence clustering">
+<meta property="og:description" content="Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.">
+<meta property="og:site_name" content="ClustKIT">
+<meta property="og:url" content="https://jlsteenwyk.com/clustkit/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jlsteenwyk.com/clustkit/_static/img/logo.png">
+<meta property="og:image:alt" content="ClustKIT logo">
+<meta name="twitter:card" content="summary">
+
+<link rel="describedby" type="application/ld+json" href="software.jsonld">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@id": "https://jlsteenwyk.com/clustkit/#software", "@type": ["SoftwareApplication", "SoftwareSourceCode"], "applicationCategory": "ScienceApplication", "author": {"@type": "Person", "name": "Jacob L. Steenwyk", "url": "https://jlsteenwyk.com/"}, "codeRepository": "https://github.com/JLSteenwyk/clustkit", "description": "Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.", "downloadUrl": "https://pypi.org/project/clustkit/", "image": "https://jlsteenwyk.com/clustkit/_static/img/logo.png", "license": "https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE", "name": "ClustKIT", "programmingLanguage": ["Python", "C++"], "releaseNotes": "https://jlsteenwyk.com/clustkit/change_log/", "softwareVersion": "0.2.0", "url": "https://jlsteenwyk.com/clustkit/"}</script>
+
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -133,8 +154,9 @@
   <section class="docs-home" id="cluster-protein-sequences">
 <span id="clustkit"></span><h1>Cluster protein sequences<a class="headerlink" href="#cluster-protein-sequences" title="Link to this heading"></a></h1>
 <div class="docs-intro docutils container">
-<p>ClustKIT groups protein sequences from FASTA or FASTQ files and
-selects a representative sequence for each cluster.</p>
+<p>ClustKIT is an open-source command-line tool for protein sequence
+clustering. It reads FASTA or FASTQ files and writes cluster assignments
+and one representative protein per cluster.</p>
 <div class="docs-home-actions docutils container">
 <p><a class="reference internal" href="advanced/index.html"><span class="doc">Browse clustering options</span></a></p>
 </div>
@@ -155,6 +177,17 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>example.fasta<span cla
 <p>See the <a class="reference internal" href="getting_started/index.html"><span class="doc">installation guide</span></a> for virtual
 environments, GPU support, and the indexed CPU engine in ClustKIT 0.2.0.</p>
 </section>
+<section id="which-sequence-identity-threshold-should-i-use">
+<h2>Which sequence identity threshold should I use?<a class="headerlink" href="#which-sequence-identity-threshold-should-i-use" title="Link to this heading"></a></h2>
+<p>To group similar proteins, start with the default 90% identity threshold
+(<code class="docutils literal notranslate"><span class="pre">-t</span> <span class="pre">0.9</span></code>). At 70% and above, the indexed CPU engine checks each protein
+against its representative. Two members of the same cluster can still
+<a class="reference internal" href="frequently_asked_questions/index.html#pairwise-cutoff"><span class="std std-ref">fall below the cutoff with each other</span></a>.</p>
+<p>To explore more distant protein families, try 30% or 50% identity
+(<code class="docutils literal notranslate"><span class="pre">-t</span> <span class="pre">0.3</span></code> or <code class="docutils literal notranslate"><span class="pre">-t</span> <span class="pre">0.5</span></code>). Below 70%, the indexed engine uses weighted
+Leiden clustering. Indirect links can connect proteins that fall below the
+cutoff. See the <a class="reference internal" href="tutorials/index.html"><span class="doc">low-identity tutorial</span></a> for examples.</p>
+</section>
 <section id="explore-the-docs">
 <h2>Explore the docs<a class="headerlink" href="#explore-the-docs" title="Link to this heading"></a></h2>
 <div class="docs-paths docutils container">
@@ -172,9 +205,15 @@ environments, GPU support, and the indexed CPU engine in ClustKIT 0.2.0.</p>
 </section>
 <section id="citation">
 <h2>Citation<a class="headerlink" href="#citation" title="Link to this heading"></a></h2>
-<p>If you use ClustKIT, cite Jacob L. Steenwyk,
-<a class="reference external" href="https://github.com/JLSteenwyk/ClustKIT">ClustKIT</a>,
-and include the software version or commit used for your analysis.</p>
+<p>Cite the version used in your analysis. Run <code class="docutils literal notranslate"><span class="pre">clustkit</span> <span class="pre">--version</span></code> to
+check the installed version.</p>
+<blockquote>
+<div><p>Steenwyk, Jacob L. <em>ClustKIT</em> (version 0.2.0). Computer software.
+<a class="reference external" href="https://github.com/JLSteenwyk/clustkit">GitHub</a>.</p>
+</div></blockquote>
+<p>Find the <a class="reference external" href="https://pypi.org/project/clustkit/">ClustKIT package on PyPI</a>
+or check the <a class="reference internal" href="performance_assessment/index.html#benchmark-version"><span class="std std-ref">benchmark version and dependencies</span></a>
+when reproducing an analysis.</p>
 <div class="toctree-wrapper compound">
 </div>
 <div class="toctree-wrapper compound">
