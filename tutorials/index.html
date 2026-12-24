@@ -1,17 +1,19 @@
 
 
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tutorials &mdash; clustkit  documentation</title>
+  <title>Tutorials &mdash; ClustKIT  documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b745eb55" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
 
   
+    <link rel="shortcut icon" href="../_static/logo.png"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
@@ -25,8 +27,8 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Change log" href="../change_log/index.html" />
-    <link rel="prev" title="Advanced usage" href="../advanced/index.html" /> 
+    <link rel="next" title="Clustering options" href="../advanced/index.html" />
+    <link rel="prev" title="Installation and first run" href="../getting_started/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -49,9 +51,9 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Advanced usage</a></li>
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/index.html">Installation and first run</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Tutorials</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#tutorial-1-basic-clustering">Tutorial 1: Basic clustering</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#tutorial-2-low-identity-clustering">Tutorial 2: Low-identity clustering</a></li>
@@ -61,9 +63,18 @@
 <li class="toctree-l2"><a class="reference internal" href="#tutorial-6-choosing-representative-sequences">Tutorial 6: Choosing representative sequences</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Change log</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Release notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../other_software/index.html">Other software</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">FAQ</a></li>
 </ul>
 
         </div>
@@ -71,8 +82,47 @@
     </nav>
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">clustkit</a>
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="../index.html">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
       </nav>
 
       <div class="wy-nav-content">
@@ -91,11 +141,13 @@
              
   <section id="tutorials">
 <span id="id1"></span><h1>Tutorials<a class="headerlink" href="#tutorials" title="Link to this heading"></a></h1>
-<hr class="docutils" />
-<p>The following tutorials demonstrate common ClustKIT workflows using real protein sequence data.</p>
-<div class="line-block">
-<div class="line"><br /></div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The indexed CPU engine is under development. The public main branch
+and PyPI release 0.1.2 use the configurable pipeline. Instructions
+specific to the indexed engine require a development build.</p>
 </div>
+<p>The following tutorials demonstrate common ClustKIT workflows using real protein sequence data.</p>
 <section id="tutorial-1-basic-clustering">
 <h2>Tutorial 1: Basic clustering<a class="headerlink" href="#tutorial-1-basic-clustering" title="Link to this heading"></a></h2>
 <p>This tutorial walks through a basic clustering run at 50% identity.</p>
@@ -109,6 +161,9 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 <li><p><code class="docutils literal notranslate"><span class="pre">results_50/representatives.fasta</span></code> – Representative sequences</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">results_50/run_info.json</span></code> – Run statistics</p></li>
 </ul>
+<p>Look for <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code> in <code class="docutils literal notranslate"><span class="pre">parameters.protein_engine</span></code> and
+<code class="docutils literal notranslate"><span class="pre">leiden</span></code> in <code class="docutils literal notranslate"><span class="pre">parameters.partition</span></code> in the JSON file. If these fields
+are absent, see <a class="reference internal" href="../advanced/index.html#advanced"><span class="std std-ref">Clustering options</span></a> for installation and configuration checks.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">clusters.tsv</span></code> file is tab-separated with three columns:</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>sequence_id     cluster_id      is_representative
 seq_001 0       True
@@ -117,34 +172,26 @@ seq_007 1       True
 ...
 </pre></div>
 </div>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="tutorial-2-low-identity-clustering">
 <h2>Tutorial 2: Low-identity clustering<a class="headerlink" href="#tutorial-2-low-identity-clustering" title="Link to this heading"></a></h2>
-<p>Clustering at low identity thresholds (30-50%) is where ClustKIT provides the
-greatest advantage over greedy methods like CD-HIT and Linclust. The Leiden
-community detection algorithm produces well-connected clusters even when
-sequence similarity is sparse.</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Cluster at 30% identity with accurate mode</span>
-clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results_30/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span><span class="se">\</span>
-<span class="w">        </span>--clustering-mode<span class="w"> </span>accurate<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
+<p>For distant protein families, start with the default CPU command. The
+indexed engine weighs evidence from both ends of each protein and can
+recheck near misses by end-to-end alignment.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Cluster at 30% identity</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results_30/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
 </pre></div>
 </div>
-<p>For maximum sensitivity at low thresholds, use <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span> <span class="pre">accurate</span></code>.
-This keeps more k-mer index candidates per sequence and compares more short
-sequences exhaustively, at the cost of additional alignments.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
+<p>Some members of a family can fall below 30% local identity to each other.
+The <code class="docutils literal notranslate"><span class="pre">accurate</span></code> preset uses the configurable pipeline and a different
+search budget. It can change both membership and runtime.</p>
 </section>
 <section id="tutorial-3-gpu-accelerated-clustering">
 <h2>Tutorial 3: GPU-accelerated clustering<a class="headerlink" href="#tutorial-3-gpu-accelerated-clustering" title="Link to this heading"></a></h2>
-<p>For large datasets, GPU acceleration can significantly reduce alignment time.
-This requires the <code class="docutils literal notranslate"><span class="pre">clustkit[gpu]</span></code> installation.</p>
+<p>The configurable pipeline can use a GPU for alignment. From this source
+checkout, install the optional dependencies for CUDA 12.x.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install with GPU support</span>
-pip<span class="w"> </span>install<span class="w"> </span>clustkit<span class="o">[</span>gpu<span class="o">]</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[gpu]"</span>
 
 <span class="c1"># Cluster using a single GPU</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>large_proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results_gpu/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span><span class="se">\</span>
@@ -157,18 +204,15 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>large_proteins.fasta<s
 <li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – Automatically benchmark CPU vs. GPU and pick the fastest</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span></code>, etc. – A specific GPU device ID</p></li>
 </ul>
-<p>GPU acceleration provides the greatest speedup at low identity thresholds where
-the alignment phase dominates runtime. At t = 0.3, a single GPU provides ~1.3x
-speedup over 8 CPU threads, and dual GPUs provide ~2.7x speedup.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
+<p>Check the log for GPU selection and alignment. An unavailable device can
+lead to CPU fallback. Measure both quality and runtime on your inputs
+before switching, since this pipeline differs from the indexed CPU engine.</p>
 </section>
 <section id="tutorial-4-comparing-clustering-methods">
 <h2>Tutorial 4: Comparing clustering methods<a class="headerlink" href="#tutorial-4-comparing-clustering-methods" title="Link to this heading"></a></h2>
-<p>ClustKIT supports three clustering methods. This tutorial compares them on the
-same input.</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leiden community detection (default below 50% and at 90%+)</span>
+<p>An explicit method selects the configurable pipeline. The following
+examples compare three manual methods on the same input.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leiden community detection</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results_leiden/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>--cluster-method<span class="w"> </span>leiden<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
 
@@ -181,25 +225,14 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 <span class="w">        </span>--cluster-method<span class="w"> </span>greedy<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
 </pre></div>
 </div>
-<p><strong>When to use each method:</strong></p>
+<p><strong>When to use each method</strong></p>
 <ul class="simple">
-<li><p><strong>Leiden</strong> (default below 50% and at 90% and above): Best for low identity
-thresholds. Optimizes a global modularity objective and avoids the chain-extension
-artifacts of greedy methods.</p></li>
-<li><p><strong>Refined connected components</strong> (default from 50% to below 90%): every pair above
-threshold shares a cluster, except that components of more than 100 members made of
-groups much tighter than the threshold are split along those groups, individually
-tight groups are peeled out of loose components, redundant components are split
-along their groups, and large parts are re-examined.</p></li>
-<li><p><strong>Connected components</strong>: Useful when every pair above threshold should be in
-the same cluster without exception. Fast, but may merge distinct families through
-transitive connections.</p></li>
-<li><p><strong>Greedy</strong>: Familiar centroid-based approach similar to CD-HIT. Works well at
-high identity thresholds (t &gt;= 0.7) where clusters are dense.</p></li>
+<li><p><strong>Leiden</strong> looks for densely connected communities.</p></li>
+<li><p><strong>Refined connected components</strong> can separate tight groups in large components.</p></li>
+<li><p><strong>Connected components</strong> keep every detected link inside a cluster, including
+transitive chains across families.</p></li>
+<li><p><strong>Greedy</strong> starts with high-degree members and claims unassigned neighbors.</p></li>
 </ul>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="tutorial-5-cd-hit-compatible-output">
 <h2>Tutorial 5: CD-HIT-compatible output<a class="headerlink" href="#tutorial-5-cd-hit-compatible-output" title="Link to this heading"></a></h2>
@@ -211,15 +244,15 @@ high identity thresholds (t &gt;= 0.7) where clusters are dense.</p></li>
 </div>
 <p>This produces output in the standard CD-HIT cluster format for compatibility
 with existing workflows.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="tutorial-6-choosing-representative-sequences">
 <h2>Tutorial 6: Choosing representative sequences<a class="headerlink" href="#tutorial-6-choosing-representative-sequences" title="Link to this heading"></a></h2>
-<p>ClustKIT offers three strategies for selecting representative sequences from
+<p>ClustKIT offers four strategies for selecting representative sequences from
 each cluster:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Longest sequence (default)</span>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Median length (default): the member closest to the cluster's median length</span>
+clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results/<span class="w"> </span>--representative<span class="w"> </span>median
+
+<span class="c1"># Longest sequence (CD-HIT and VSEARCH convention)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results/<span class="w"> </span>--representative<span class="w"> </span>longest
 
 <span class="c1"># Centroid (highest average similarity to cluster members)</span>
@@ -229,12 +262,12 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>results/<span class="w"> </span>--representative<span class="w"> </span>most_connected
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">longest</span></code> strategy is the default and matches the behavior of CD-HIT and
-VSEARCH. The <code class="docutils literal notranslate"><span class="pre">centroid</span></code> strategy may be preferred when the representative
-should be maximally similar to all cluster members. The <code class="docutils literal notranslate"><span class="pre">most_connected</span></code>
-strategy selects the sequence with the most pairwise relationships above
-threshold.</p>
-<hr class="docutils" />
+<p>The default <code class="docutils literal notranslate"><span class="pre">median</span></code> strategy favors the longer length when two lengths
+are equally close to the median. At 70% identity and above the indexed
+CPU engine first restricts the choice to verified centers. For instance,
+if A matches B and B matches C but A fails with C, only B can represent
+a cluster containing all three. Other strategies use the configurable
+pipeline and can also change cluster membership.</p>
 </section>
 </section>
 
@@ -242,8 +275,8 @@ threshold.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../advanced/index.html" class="btn btn-neutral float-left" title="Advanced usage" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="../change_log/index.html" class="btn btn-neutral float-right" title="Change log" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../getting_started/index.html" class="btn btn-neutral float-left" title="Installation and first run" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../advanced/index.html" class="btn btn-neutral float-right" title="Clustering options" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

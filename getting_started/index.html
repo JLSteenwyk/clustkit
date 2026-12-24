@@ -1,0 +1,229 @@
+
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Installation and first run &mdash; ClustKIT  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
+
+  
+    <link rel="shortcut icon" href="../_static/logo.png"/>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>if (location.hostname === 'jlsteenwyk.com') {
+  const tag = document.createElement('script');
+  tag.src = 'https://jlsteenwyk.com/assets/js/analytics.js';
+  document.head.appendChild(tag);
+}</script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Tutorials" href="../tutorials/index.html" />
+    <link rel="prev" title="Cluster protein sequences" href="../index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Installation and first run</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#install-from-pypi">Install from PyPI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#run-an-example">Run an example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#install-from-source">Install from source</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Release notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other_software/index.html">Other software</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="../index.html">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Installation and first run</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="installation-and-first-run">
+<h1>Installation and first run<a class="headerlink" href="#installation-and-first-run" title="Link to this heading"></a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The indexed CPU engine is under development. The public main branch
+and PyPI release 0.1.2 use the configurable pipeline. Instructions
+specific to the indexed engine require a development build.</p>
+</div>
+<section id="install-from-pypi">
+<h2>Install from PyPI<a class="headerlink" href="#install-from-pypi" title="Link to this heading"></a></h2>
+<p>Use Python 3.10 or newer. On macOS or Linux, create a virtual environment
+and activate it before installing ClustKIT.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>clustkit
+</pre></div>
+</div>
+<p>Run the activation command again in each new terminal. Use <code class="docutils literal notranslate"><span class="pre">deactivate</span></code>
+when you finish.</p>
+<p>For GPU alignment with CUDA 12.x, install the GPU dependencies with
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clustkit[gpu]&quot;</span></code>.</p>
+</section>
+<section id="run-an-example">
+<h2>Run an example<a class="headerlink" href="#run-an-example" title="Link to this heading"></a></h2>
+<p>Download <a class="reference download internal" download="" href="../_downloads/530f3243ffa05e82f8bb6a64a7baa3b3/example.fasta"><code class="xref download docutils literal notranslate"><span class="pre">example.fasta</span></code></a> and run the following
+command from the directory where you saved it.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>example.fasta<span class="w"> </span>-o<span class="w"> </span>results/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--threads<span class="w"> </span><span class="m">2</span>
+</pre></div>
+</div>
+<p>This example produces three clusters. The <code class="docutils literal notranslate"><span class="pre">results/</span></code> directory contains
+three files.</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">clusters.tsv</span></code></dt><dd><p>Each row gives the sequence ID, cluster ID, and representative flag.
+Cluster numbers can vary between versions.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">representatives.fasta</span></code></dt><dd><p>One protein sequence per cluster.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">run_info.json</span></code></dt><dd><p>Parameters and statistics for the run.</p>
+</dd>
+</dl>
+<p>For your own data, replace <code class="docutils literal notranslate"><span class="pre">example.fasta</span></code> with your FASTA or FASTQ file
+and choose a new output directory. See <a class="reference internal" href="../tutorials/index.html"><span class="doc">Tutorials</span></a> for examples.</p>
+</section>
+<section id="install-from-source">
+<h2>Install from source<a class="headerlink" href="#install-from-source" title="Link to this heading"></a></h2>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/JLSteenwyk/ClustKIT.git
+<span class="nb">cd</span><span class="w"> </span>ClustKIT
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+</pre></div>
+</div>
+<p>The indexed CPU engine described in <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> requires a
+checkout containing the optional extension and a C++17 compiler with OpenMP
+support. Published versions may differ. Installation can succeed even if
+the extension is skipped. After running the example, check that
+<code class="docutils literal notranslate"><span class="pre">parameters.protein_engine</span></code> in <code class="docutils literal notranslate"><span class="pre">results/run_info.json</span></code> is <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code>
+to confirm that the indexed engine ran.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="../index.html" class="btn btn-neutral float-left" title="Cluster protein sequences" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../tutorials/index.html" class="btn btn-neutral float-right" title="Tutorials" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024 Jacob L. Steenwyk.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

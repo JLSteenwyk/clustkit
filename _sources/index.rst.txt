@@ -1,120 +1,84 @@
-.. image:: _static/img/logo.png
-   :width: 55%
-   :align: center
-   :target: https://jlsteenwyk.com/clustkit
+.. _clustkit:
 
-^^^^^
+.. rst-class:: docs-home
 
+Cluster protein sequences
+=========================
 
-ClustKIT is an accurate protein sequence clustering tool that combines diagonal-aware k-mer indexing, banded Smith-Waterman alignment with BLOSUM62 scoring, coverage-aware edge acceptance, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
+.. container:: docs-intro
 
-If you found ClustKIT useful, please cite *ClustKIT: GPU-accelerated protein sequence clustering with locality-sensitive hashing and community detection*. Steenwyk et al. 2026.
+   ClustKIT groups protein sequences from FASTA or FASTQ files and
+   selects a representative sequence for each cluster.
 
-.. image:: _static/img/figure_hero.png
-   :width: 100%
-   :align: center
+   .. container:: docs-home-actions
 
-**(a)** Clustering accuracy (Adjusted Rand Index) across identity thresholds on the Pfam benchmark (22,343 sequences, 56 families). ClustKIT achieves nearly twice the ARI of existing tools at low identity thresholds (t = 0.3). **(b)** Thread scaling: ClustKIT achieves 41.8x speedup at 192 threads.
+      :doc:`Browse clustering options <advanced/index>`
 
-|
+.. _quick-start:
 
 Quick Start
 -----------
-These two lines represent the simplest method to rapidly install and run ClustKIT.
 
-.. code-block:: shell
+Use Python 3.10 or newer. Download the :download:`example proteins <getting_started/example.fasta>`
+and run these commands in the directory containing the file.
 
-	# install
-	pip install clustkit
-	# run
-	clustkit -i proteins.fasta -o output/ -t 0.5 --threads 8
+.. container:: docs-first-command
 
-Below are more detailed instructions, including alternative installation methods.
+   .. code-block:: shell
 
-**1) Installation**
+      python -m pip install clustkit
+      clustkit -i example.fasta -o results/ -t 0.9 --threads 2
 
-To help ensure ClustKIT can be installed using your favorite workflow, ClustKIT is available from pip and source.
+At 90% identity, the six proteins form three clusters. Open
+``results/clusters.tsv`` to see ``seq1`` through ``seq3`` together,
+``seq4`` and ``seq5`` together, and ``seq6`` on its own.
 
-**Install from pip**
+See the :doc:`installation guide <getting_started/index>` for virtual
+environments, GPU support, and the indexed CPU engine in the development version.
 
-To install from pip, use the following commands:
+Explore the docs
+----------------
 
-.. code-block:: shell
+.. container:: docs-paths
 
-	# create virtual environment
-	python -m venv venv
-	# activate virtual environment
-	source venv/bin/activate
-	# install clustkit
-	pip install clustkit
+   :doc:`Follow a tutorial <tutorials/index>`
+      Cluster your own proteins and inspect the results.
 
-**Note: the virtual environment must be activated to use clustkit.**
+   :doc:`Choose clustering options <advanced/index>`
+      Set identity and coverage thresholds and choose representatives.
 
-|
+   :doc:`Review performance <performance_assessment/index>`
+      See how clustering quality and thread scaling were measured.
 
-**Install from pip with GPU support**
+   :doc:`Find answers <frequently_asked_questions/index>`
+      Learn how to interpret cluster membership and plan memory use.
 
-To install with GPU-accelerated Smith-Waterman alignment (requires CUDA 12.x):
+Citation
+--------
 
-.. code-block:: shell
-
-	pip install clustkit[gpu]
-
-|
-
-**Install from source**
-
-Similarly, to install from source, we strongly recommend using a virtual environment. To do so, use the following commands:
-
-.. code-block:: shell
-
-	# download
-	git clone https://github.com/JLSteenwyk/ClustKIT.git
-	cd ClustKIT/
-	# create virtual environment
-	python -m venv venv
-	# activate virtual environment
-	source venv/bin/activate
-	# install
-	pip install -e ".[dev]"
-
-To deactivate your virtual environment, use the following command:
-
-.. code-block:: shell
-
-	# deactivate virtual environment
-	deactivate
-
-**Note: the virtual environment must be activated to use clustkit.**
-
-|
-
-**2) Usage**
-
-To use ClustKIT in its simplest form, execute the following command:
-
-.. code-block:: shell
-
-	clustkit -i proteins.fasta -o output/
-
-Output files:
-
-- ``output/clusters.tsv`` -- Cluster assignments (sequence_id, cluster_id, is_representative)
-- ``output/representatives.fasta`` -- Representative sequences
-- ``output/run_info.json`` -- Run parameters and statistics
-
-|
-
-^^^^
+If you use ClustKIT, cite Jacob L. Steenwyk,
+`ClustKIT <https://github.com/JLSteenwyk/ClustKIT>`__,
+and include the software version or commit used for your analysis.
 
 .. toctree::
-	:maxdepth: 4
+   :caption: Get started
+   :hidden:
 
-	about/index
-	advanced/index
-	tutorials/index
-	change_log/index
-	other_software/index
-	frequently_asked_questions/index
+   getting_started/index
+   tutorials/index
 
-^^^^
+.. toctree::
+   :caption: Use ClustKIT
+   :hidden:
+
+   advanced/index
+   performance_assessment/index
+   frequently_asked_questions/index
+
+.. toctree::
+   :caption: Project
+   :hidden:
+
+   about/index
+   Release notes <change_log/index>
+   other_software/index

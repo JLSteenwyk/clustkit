@@ -1,17 +1,19 @@
 
 
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="./">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quick Start &mdash; clustkit  documentation</title>
+  <title>Cluster protein sequences &mdash; ClustKIT  documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=b745eb55" />
+      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=93190262" />
 
   
+    <link rel="shortcut icon" href="_static/logo.png"/>
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="_static/documentation_options.js?v=5929fcd5"></script>
@@ -25,7 +27,7 @@
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="About" href="about/index.html" /> 
+    <link rel="next" title="Installation and first run" href="getting_started/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -48,13 +50,22 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul>
-<li class="toctree-l1"><a class="reference internal" href="about/index.html">About</a></li>
-<li class="toctree-l1"><a class="reference internal" href="advanced/index.html">Advanced usage</a></li>
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting_started/index.html">Installation and first run</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/index.html">Tutorials</a></li>
-<li class="toctree-l1"><a class="reference internal" href="change_log/index.html">Change log</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="advanced/index.html">Clustering options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="about/index.html">About</a></li>
+<li class="toctree-l1"><a class="reference internal" href="change_log/index.html">Release notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="other_software/index.html">Other software</a></li>
-<li class="toctree-l1"><a class="reference internal" href="frequently_asked_questions/index.html">FAQ</a></li>
 </ul>
 
         </div>
@@ -62,8 +73,47 @@
     </nav>
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="#">clustkit</a>
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="#">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
       </nav>
 
       <div class="wy-nav-content">
@@ -71,7 +121,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">Quick Start</li>
+      <li class="breadcrumb-item active">Cluster protein sequences</li>
       <li class="wy-breadcrumbs-aside">
       </li>
   </ul>
@@ -80,133 +130,65 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <a class="reference external image-reference" href="https://jlsteenwyk.com/clustkit"><img alt="_images/logo.png" class="align-center" src="_images/logo.png" style="width: 55%;" />
-</a>
-<hr class="docutils" />
-<p>ClustKIT is an accurate protein sequence clustering tool that combines diagonal-aware k-mer indexing, banded Smith-Waterman alignment with BLOSUM62 scoring, coverage-aware edge acceptance, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.</p>
-<p>If you found ClustKIT useful, please cite <em>ClustKIT: GPU-accelerated protein sequence clustering with locality-sensitive hashing and community detection</em>. Steenwyk et al. 2026.</p>
-<a class="reference internal image-reference" href="_images/figure_hero.png"><img alt="_images/figure_hero.png" class="align-center" src="_images/figure_hero.png" style="width: 100%;" />
-</a>
-<p><strong>(a)</strong> Clustering accuracy (Adjusted Rand Index) across identity thresholds on the Pfam benchmark (22,343 sequences, 56 families). ClustKIT achieves nearly twice the ARI of existing tools at low identity thresholds (t = 0.3). <strong>(b)</strong> Thread scaling: ClustKIT achieves 41.8x speedup at 192 threads.</p>
-<div class="line-block">
-<div class="line"><br /></div>
+  <section class="docs-home" id="cluster-protein-sequences">
+<span id="clustkit"></span><h1>Cluster protein sequences<a class="headerlink" href="#cluster-protein-sequences" title="Link to this heading"></a></h1>
+<div class="docs-intro docutils container">
+<p>ClustKIT groups protein sequences from FASTA or FASTQ files and
+selects a representative sequence for each cluster.</p>
+<div class="docs-home-actions docutils container">
+<p><a class="reference internal" href="advanced/index.html"><span class="doc">Browse clustering options</span></a></p>
+</div>
 </div>
 <section id="quick-start">
-<h1>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading"></a></h1>
-<p>These two lines represent the simplest method to rapidly install and run ClustKIT.</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># install</span>
-pip<span class="w"> </span>install<span class="w"> </span>clustkit
-<span class="c1"># run</span>
-clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--threads<span class="w"> </span><span class="m">8</span>
+<span id="id1"></span><h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading"></a></h2>
+<p>Use Python 3.10 or newer. Download the <a class="reference download internal" download="" href="_downloads/530f3243ffa05e82f8bb6a64a7baa3b3/example.fasta"><code class="xref download docutils literal notranslate"><span class="pre">example</span> <span class="pre">proteins</span></code></a>
+and run these commands in the directory containing the file.</p>
+<div class="docs-first-command docutils container">
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>clustkit
+clustkit<span class="w"> </span>-i<span class="w"> </span>example.fasta<span class="w"> </span>-o<span class="w"> </span>results/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--threads<span class="w"> </span><span class="m">2</span>
 </pre></div>
 </div>
-<p>Below are more detailed instructions, including alternative installation methods.</p>
-<p><strong>1) Installation</strong></p>
-<p>To help ensure ClustKIT can be installed using your favorite workflow, ClustKIT is available from pip and source.</p>
-<p><strong>Install from pip</strong></p>
-<p>To install from pip, use the following commands:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># create virtual environment</span>
-python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>venv
-<span class="c1"># activate virtual environment</span>
-<span class="nb">source</span><span class="w"> </span>venv/bin/activate
-<span class="c1"># install clustkit</span>
-pip<span class="w"> </span>install<span class="w"> </span>clustkit
-</pre></div>
 </div>
-<p><strong>Note: the virtual environment must be activated to use clustkit.</strong></p>
-<div class="line-block">
-<div class="line"><br /></div>
+<p>At 90% identity, the six proteins form three clusters. Open
+<code class="docutils literal notranslate"><span class="pre">results/clusters.tsv</span></code> to see <code class="docutils literal notranslate"><span class="pre">seq1</span></code> through <code class="docutils literal notranslate"><span class="pre">seq3</span></code> together,
+<code class="docutils literal notranslate"><span class="pre">seq4</span></code> and <code class="docutils literal notranslate"><span class="pre">seq5</span></code> together, and <code class="docutils literal notranslate"><span class="pre">seq6</span></code> on its own.</p>
+<p>See the <a class="reference internal" href="getting_started/index.html"><span class="doc">installation guide</span></a> for virtual
+environments, GPU support, and the indexed CPU engine in the development version.</p>
+</section>
+<section id="explore-the-docs">
+<h2>Explore the docs<a class="headerlink" href="#explore-the-docs" title="Link to this heading"></a></h2>
+<div class="docs-paths docutils container">
+<dl class="simple">
+<dt><a class="reference internal" href="tutorials/index.html"><span class="doc">Follow a tutorial</span></a></dt><dd><p>Cluster your own proteins and inspect the results.</p>
+</dd>
+<dt><a class="reference internal" href="advanced/index.html"><span class="doc">Choose clustering options</span></a></dt><dd><p>Set identity and coverage thresholds and choose representatives.</p>
+</dd>
+<dt><a class="reference internal" href="performance_assessment/index.html"><span class="doc">Review performance</span></a></dt><dd><p>See how clustering quality and thread scaling were measured.</p>
+</dd>
+<dt><a class="reference internal" href="frequently_asked_questions/index.html"><span class="doc">Find answers</span></a></dt><dd><p>Learn how to interpret cluster membership and plan memory use.</p>
+</dd>
+</dl>
 </div>
-<p><strong>Install from pip with GPU support</strong></p>
-<p>To install with GPU-accelerated Smith-Waterman alignment (requires CUDA 12.x):</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>clustkit<span class="o">[</span>gpu<span class="o">]</span>
-</pre></div>
-</div>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
-<p><strong>Install from source</strong></p>
-<p>Similarly, to install from source, we strongly recommend using a virtual environment. To do so, use the following commands:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># download</span>
-git<span class="w"> </span>clone<span class="w"> </span>https://github.com/JLSteenwyk/ClustKIT.git
-<span class="nb">cd</span><span class="w"> </span>ClustKIT/
-<span class="c1"># create virtual environment</span>
-python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>venv
-<span class="c1"># activate virtual environment</span>
-<span class="nb">source</span><span class="w"> </span>venv/bin/activate
-<span class="c1"># install</span>
-pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
-</pre></div>
-</div>
-<p>To deactivate your virtual environment, use the following command:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># deactivate virtual environment</span>
-deactivate
-</pre></div>
-</div>
-<p><strong>Note: the virtual environment must be activated to use clustkit.</strong></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
-<p><strong>2) Usage</strong></p>
-<p>To use ClustKIT in its simplest form, execute the following command:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/
-</pre></div>
-</div>
-<p>Output files:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">output/clusters.tsv</span></code> – Cluster assignments (sequence_id, cluster_id, is_representative)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">output/representatives.fasta</span></code> – Representative sequences</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">output/run_info.json</span></code> – Run parameters and statistics</p></li>
-</ul>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
-<hr class="docutils" />
+</section>
+<section id="citation">
+<h2>Citation<a class="headerlink" href="#citation" title="Link to this heading"></a></h2>
+<p>If you use ClustKIT, cite Jacob L. Steenwyk,
+<a class="reference external" href="https://github.com/JLSteenwyk/ClustKIT">ClustKIT</a>,
+and include the software version or commit used for your analysis.</p>
 <div class="toctree-wrapper compound">
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="about/index.html">About</a></li>
-<li class="toctree-l1"><a class="reference internal" href="advanced/index.html">Advanced usage</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#general-usage">General usage</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#identity-threshold">Identity threshold</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#alignment-coverage">Alignment coverage</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#candidate-generation">Candidate generation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#clustering-mode">Clustering mode</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#clustering-method">Clustering method</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#alignment-method">Alignment method</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#borderline-refinement">Borderline refinement</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#threads">Threads</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#gpu-acceleration">GPU acceleration</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#lsh-sensitivity">LSH sensitivity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#sketch-size">Sketch size</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#k-mer-size">K-mer size</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#representative-selection">Representative selection</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#output-format">Output format</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#plot-output">Plot output</a></li>
-<li class="toctree-l2"><a class="reference internal" href="advanced/index.html#all-options">All options</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-1-basic-clustering">Tutorial 1: Basic clustering</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-2-low-identity-clustering">Tutorial 2: Low-identity clustering</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-3-gpu-accelerated-clustering">Tutorial 3: GPU-accelerated clustering</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-4-comparing-clustering-methods">Tutorial 4: Comparing clustering methods</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-5-cd-hit-compatible-output">Tutorial 5: CD-HIT-compatible output</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#tutorial-6-choosing-representative-sequences">Tutorial 6: Choosing representative sequences</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="change_log/index.html">Change log</a></li>
-<li class="toctree-l1"><a class="reference internal" href="other_software/index.html">Other software</a></li>
-<li class="toctree-l1"><a class="reference internal" href="frequently_asked_questions/index.html">FAQ</a></li>
-</ul>
 </div>
-<hr class="docutils" />
+<div class="toctree-wrapper compound">
+</div>
+<div class="toctree-wrapper compound">
+</div>
+</section>
 </section>
 
 
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="about/index.html" class="btn btn-neutral float-right" title="About" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="getting_started/index.html" class="btn btn-neutral float-right" title="Installation and first run" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

@@ -1,17 +1,19 @@
 
 
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Change log &mdash; clustkit  documentation</title>
+  <title>Change log &mdash; ClustKIT  documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b745eb55" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
 
   
+    <link rel="shortcut icon" href="../_static/logo.png"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
@@ -26,7 +28,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Other software" href="../other_software/index.html" />
-    <link rel="prev" title="Tutorials" href="../tutorials/index.html" /> 
+    <link rel="prev" title="About" href="../about/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -49,13 +51,22 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Advanced usage</a></li>
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/index.html">Installation and first run</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Change log</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Release notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../other_software/index.html">Other software</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">FAQ</a></li>
 </ul>
 
         </div>
@@ -63,8 +74,47 @@
     </nav>
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">clustkit</a>
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="../index.html">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
       </nav>
 
       <div class="wy-nav-content">
@@ -83,22 +133,34 @@
              
   <section id="change-log">
 <span id="id1"></span><h1>Change log<a class="headerlink" href="#change-log" title="Link to this heading"></a></h1>
-<hr class="docutils" />
 <p><strong>Unreleased</strong></p>
 <ul class="simple">
-<li><p>Coverage-aware edge acceptance: pairs are linked only when the best local
-alignment spans at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of both sequences (default 0.8
-below 50% identity, 0.7 at 50% and above); <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">shorter</span></code> keeps
-fragments with their full-length parents. This removes spurious merges
-between short sequences and between multi-domain proteins that share one
-domain.</p></li>
+<li><p>Added an optional C++17 and OpenMP engine for the default balanced CPU
+command at thresholds from 0.30 through 1.0. It searches one index across
+the full input and uses unbanded affine local alignments. Corrected the
+asymmetric asparagine–aspartate substitution score.</p></li>
+<li><p>Below 0.70, weighted Leiden clustering now uses terminal evidence, composition
+checks and a limited end-to-end alignment check to recover family members
+and reduce merges involving only a shared domain.</p></li>
+<li><p>From 0.70, every member must match the representative in the indexed engine.
+The median-length rule is restricted to verified centers. Other member pairs
+can fall below the cutoff. Inspect <code class="docutils literal notranslate"><span class="pre">parameters.partition</span></code> in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code>
+for <code class="docutils literal notranslate"><span class="pre">leiden</span></code> or <code class="docutils literal notranslate"><span class="pre">agreement</span></code>.</p></li>
+<li><p>Manual methods, GPU requests and installations without the optional native
+engine retain the configurable pipeline described below.</p></li>
+</ul>
+<p><strong>Configurable pipeline</strong></p>
+<ul class="simple">
+<li><p>Direct alignment edges require <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> on both sequences by
+default (0.8 below 50% identity, 0.7 at 50% and above).
+<code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">shorter</span></code> allows fragments to join their full-length parents.</p></li>
 <li><p>Pairs whose shorter sequence is under 60 residues must also reach 20 bits
 (BLOSUM62 11/1 Karlin-Altschul statistics), which removes chance alignments
 between short peptides at low thresholds.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> offers identity over alignment columns
 including gaps (BLAST/MMseqs2 convention) as an alternative to the default
 CD-HIT-style identity over the shorter sequence.</p></li>
-<li><p>Between 50% and 90% identity the automatic clustering method is now
+<li><p>Between 50% and 90% identity the configurable pipeline’s automatic clustering method is
 <code class="docutils literal notranslate"><span class="pre">refined</span></code>: connected components, with Leiden applied inside components of
 more than 100 members only when the parts are much tighter than the requested
 threshold (mean within-part identity at least 30% of the remaining identity
@@ -134,8 +196,14 @@ sequences and give identical results.</p></li>
 <li><p>Fixed a buffer overflow in the k-mer index scorer on long, low-complexity
 sequences, and a reduced-alphabet encoding mismatch in hybrid candidate
 augmentation.</p></li>
+<li><p>The default representative is now <code class="docutils literal notranslate"><span class="pre">--representative</span> <span class="pre">median</span></code>, the member
+whose length is closest to the cluster’s median length, ties going to the
+longer sequence (two-member clusters keep their longer sequence). In earlier
+reviewed Swiss-Prot comparisons with fixed membership, median representatives
+agreed more often in GO molecular function with the other members. Use
+<code class="docutils literal notranslate"><span class="pre">--representative</span> <span class="pre">longest</span></code> to restore the CD-HIT convention. Switching
+from the indexed engine can also change membership.</p></li>
 </ul>
-<hr class="docutils" />
 <p><strong>0.1.0</strong></p>
 <ul class="simple">
 <li><p>Initial release</p></li>
@@ -149,14 +217,13 @@ augmentation.</p></li>
 <li><p>Output formats: TSV and CD-HIT-compatible</p></li>
 <li><p>Representative selection: longest, centroid, most_connected</p></li>
 </ul>
-<hr class="docutils" />
 </section>
 
 
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../tutorials/index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../about/index.html" class="btn btn-neutral float-left" title="About" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="../other_software/index.html" class="btn btn-neutral float-right" title="Other software" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

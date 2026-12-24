@@ -1,12 +1,10 @@
 .. _other_software:
 
-
 Other software
 ==============
 
-^^^^^
+After aligning representative sequences from ClustKIT, use
+`ClipKIT <https://jlsteenwyk.com/ClipKIT/>`_ to trim the alignment or
+`PhyKIT <https://jlsteenwyk.com/PhyKIT/>`_ to analyze alignments and phylogenetic trees.
 
-We are grateful that you are exploring our software! If this software is of interest
-to you, our other software will likely be too. Please follow this
-`link <https://jlsteenwyk.com/software.html>`_
-to see other software we have developed!
+Browse the `full software collection <https://jlsteenwyk.com/software.html>`_.

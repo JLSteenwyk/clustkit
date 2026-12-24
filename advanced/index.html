@@ -1,17 +1,19 @@
 
 
+
 <!DOCTYPE html>
 <html class="writer-html5" lang="en" data-content_root="../">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Advanced usage &mdash; clustkit  documentation</title>
+  <title>Clustering options &mdash; ClustKIT  documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
-      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b745eb55" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=93190262" />
 
   
+    <link rel="shortcut icon" href="../_static/logo.png"/>
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
@@ -25,8 +27,8 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Tutorials" href="../tutorials/index.html" />
-    <link rel="prev" title="About" href="../about/index.html" /> 
+    <link rel="next" title="Performance assessment" href="../performance_assessment/index.html" />
+    <link rel="prev" title="Tutorials" href="../tutorials/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -49,9 +51,14 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Advanced usage</a><ul>
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/index.html">Installation and first run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Clustering options</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#general-usage">General usage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#identity-threshold">Identity threshold</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#alignment-coverage">Alignment coverage</a></li>
@@ -71,10 +78,14 @@
 <li class="toctree-l2"><a class="reference internal" href="#all-options">All options</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Change log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Release notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../other_software/index.html">Other software</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">FAQ</a></li>
 </ul>
 
         </div>
@@ -82,8 +93,47 @@
     </nav>
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">clustkit</a>
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="../index.html">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
       </nav>
 
       <div class="wy-nav-content">
@@ -91,7 +141,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">Advanced usage</li>
+      <li class="breadcrumb-item active">Clustering options</li>
       <li class="wy-breadcrumbs-aside">
       </li>
   </ul>
@@ -100,29 +150,47 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="advanced-usage">
-<span id="advanced"></span><h1>Advanced usage<a class="headerlink" href="#advanced-usage" title="Link to this heading"></a></h1>
-<hr class="docutils" />
-<p>ClustKIT clusters protein sequences through a six-phase pipeline: k-mer index
-candidate generation, banded Smith-Waterman alignment, coverage-aware edge
-acceptance, similarity graph construction, graph partitioning, and representative
-selection. Many aspects of this pipeline can be tuned via command-line options.</p>
-<div class="line-block">
-<div class="line"><br /></div>
+  <section id="clustering-options">
+<span id="advanced"></span><h1>Clustering options<a class="headerlink" href="#clustering-options" title="Link to this heading"></a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The indexed CPU engine is under development. The public main branch
+and PyPI release 0.1.2 use the configurable pipeline. Instructions
+specific to the indexed engine require a development build.</p>
 </div>
+<p>The default command can use the indexed CPU engine or the configurable
+pipeline. Both accept the same input and write the same output formats.</p>
 <section id="general-usage">
 <h2>General usage<a class="headerlink" href="#general-usage" title="Link to this heading"></a></h2>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>&lt;input.fasta&gt;<span class="w"> </span>-o<span class="w"> </span>&lt;output_dir&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </pre></div>
 </div>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
+<p>The indexed engine requires a working C++17/OpenMP extension and the default
+balanced CPU settings at thresholds from 0.30 through 1.0. The input must
+contain at least two nonempty sequences, each at most 32,768 residues long,
+with fewer than 2,147,483,647 residues in total.</p>
+<p>Check the <code class="docutils literal notranslate"><span class="pre">parameters</span></code> object in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> after each run.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">protein_engine</span></code> equal to <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code> identifies the indexed run.
+<code class="docutils literal notranslate"><span class="pre">partition</span></code> gives the actual algorithm. For compatibility the
+<code class="docutils literal notranslate"><span class="pre">cluster_method_resolved</span></code> field calls the high-identity method <code class="docutils literal notranslate"><span class="pre">refined</span></code>.</p></li>
+<li><p>Below 0.70, <code class="docutils literal notranslate"><span class="pre">leiden</span></code> partitions a graph weighted by identity, terminal
+agreement and evidence of partial matches. Strong local near misses may
+qualify after an end-to-end alignment. Grouping is transitive, so members
+can fall below the local cutoff to each other or to the representative.</p></li>
+<li><p>At 0.70 and above, <code class="docutils literal notranslate"><span class="pre">agreement</span></code> groups sequences to favor verified pairs
+and penalize unsupported pairs. Every member must match its representative.
+Two members that both match the same center may fail with each other.</p></li>
+</ul>
+<p>Other inputs, GPU or <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">auto</span></code> requests, explicit clustering methods,
+nondefault search, refinement, coverage or representative strategies and a
+missing native extension use the configurable pipeline. Changing a single
+setting can therefore change the search, partition and representatives.</p>
 </section>
 <section id="identity-threshold">
 <h2>Identity threshold<a class="headerlink" href="#identity-threshold" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">-t</span></code> / <code class="docutils literal notranslate"><span class="pre">--threshold</span></code> option sets the sequence identity threshold (0.0-1.0).
-Pairs with identity below this threshold are excluded from the similarity graph.</p>
+This threshold applies to the alignment used to accept a direct link.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># cluster at 30% identity (low-identity regime)</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3
 
@@ -131,38 +199,31 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">0.9</span></code></p>
-<p>Identity is the number of identical aligned residues in the best local alignment
-divided by the length of the shorter sequence, the same definition used by CD-HIT.
-<code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> divides by the number of alignment columns including
-gap columns instead (the BLAST and MMseqs2 convention); it is stricter for gapped
-alignments and more lenient for partial ones, and on held-out Pfam seed families it
-recovered fewer family pairs, so it is not the default. A pair is linked only when it
-also satisfies the alignment coverage rule described below, and pairs whose shorter
-sequence is under 60 residues must additionally score at least 20 bits so that
-chance alignments between short peptides are not linked at low thresholds.</p>
+<p>Default identity is the number of identical aligned residues divided by
+the length of the shorter sequence. <code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">alignment</span></code> uses
+the number of alignment columns including gaps as the denominator.
+The local alignment must also score at least 20 bits when the shorter
+sequence has fewer than 60 residues. The indexed engine applies an additional
+length-dependent information filter below 70% identity.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># BLAST/MMseqs2-style identity over alignment columns</span>
 clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.5<span class="w"> </span>--identity-mode<span class="w"> </span>alignment
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">--identity-mode</span> <span class="pre">shorter</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="alignment-coverage">
 <h2>Alignment coverage<a class="headerlink" href="#alignment-coverage" title="Link to this heading"></a></h2>
 <p>Local alignments can score well on a shared domain or a short fragment while
-leaving most of one sequence unaligned. <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> sets the fraction of
-sequence length that the best local alignment must span for two sequences to be
-linked. Its default is threshold-aware: 0.8 below 50% identity, where chance
-local alignments between short sequences are common, and 0.7 at 50% identity
-and above, where they are rare and the rule only needs to separate multi-domain
-architectures while tolerating domain-boundary variation. <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span></code>
-controls which sequences the rule applies to:</p>
+leaving most of one sequence unaligned. <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> sets the fraction
+of sequence length the local alignment must span for a direct link. The indexed
+engine can also recheck significant near misses below 70% identity with an
+end-to-end alignment. That check requires the requested shorter-length identity
+and aligned residue pairs covering at least 70% of the longer protein.
+The two coverage settings affect direct links.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">both</span></code> – The alignment must cover at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of both
-sequences (default). Two-domain proteins that share one domain are kept apart,
-and short fragments do not merge with full-length sequences.</p></li>
+sequences (default). This reduces the risk of joining proteins on a shared
+domain. Some shared-domain errors remain.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">shorter</span></code> – The alignment must cover at least <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> of the
 shorter sequence only. Fragments cluster with their full-length parents, but
 shared domains can link different architectures.</p></li>
@@ -181,13 +242,16 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">--min-coverage</span></code> 0.8 below 50% identity and 0.7 otherwise, <code class="docutils literal notranslate"><span class="pre">--coverage-mode</span> <span class="pre">both</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="candidate-generation">
 <h2>Candidate generation<a class="headerlink" href="#candidate-generation" title="Link to this heading"></a></h2>
-<p>Before alignment, every sequence is scored against a k-mer index of the whole
+<p>The indexed CPU engine orders proteins by length and residues, combines
+eligible exact copies and searches in both directions. Sparse and short
+queries get additional comparisons. The search keeps up to 64–384 proposals
+per query in the main pass, depending on collection size. At 50,000 and
+100,000 sequences it still uses a single index. Large length differences,
+repeated words or a crowded list can cause missed links.</p>
+<p><strong>Configurable pipeline.</strong> Before alignment, each sequence is scored against a k-mer index of the whole
 input. Shared k-mers that fall on a consistent alignment diagonal rank the
 targets, and the best-scoring targets per query become alignment candidates. The
 alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
@@ -208,13 +272,11 @@ that need it.</p>
 sequences below a mode-dependent length (150 residues below 50% identity and 80
 residues between 50% and 70% in <code class="docutils literal notranslate"><span class="pre">balanced</span></code> mode) are compared exhaustively
 against every sequence whose length ratio could satisfy the coverage rule.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="clustering-mode">
 <h2>Clustering mode<a class="headerlink" href="#clustering-mode" title="Link to this heading"></a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code> option provides threshold-aware presets that configure
+<p>With the native extension and default settings, <code class="docutils literal notranslate"><span class="pre">balanced</span></code> uses the indexed
+engine described above. In the configurable pipeline the presets configure
 how many k-mer index candidates are kept per sequence and the short-sequence
 length below which sequences are compared exhaustively. In <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code>
 mode the presets configure sketch size and LSH sensitivity instead.</p>
@@ -232,16 +294,14 @@ thresholds.</p></li>
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">balanced</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="clustering-method">
 <h2>Clustering method<a class="headerlink" href="#clustering-method" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">--cluster-method</span></code> option selects how the similarity graph is partitioned into clusters.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – Threshold-aware partitioning (default): Leiden below 50% and at 90%+ identity;
-<code class="docutils literal notranslate"><span class="pre">refined</span></code> connected components from 50% up to (but excluding) 90% identity.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – The indexed engine uses weighted Leiden below 70% and agreement
+with verified representatives from 70%. The configurable pipeline uses
+Leiden below 50% and at 90% or higher, and <code class="docutils literal notranslate"><span class="pre">refined</span></code> between those cutoffs.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">leiden</span></code> – Leiden community detection. Optimizes a global modularity objective.
 Produces well-connected clusters, especially at low identity thresholds.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">connected</span></code> – Connected components. Every pair of sequences above threshold in the same
@@ -252,11 +312,9 @@ each unassigned high-degree node claims its unassigned neighbors.</p></li>
 <code class="docutils literal notranslate"><span class="pre">--refine-min-size</span></code> members (default 100), kept only when the parts are much
 tighter than the requested threshold (see below).</p></li>
 </ul>
-<p>Connected components give the highest family recall between 50% and 90% identity on
-curated domain families, but they link sequences transitively: a family of many close
-orthologs is chained into one cluster even when its members fall into groups that are
-far more similar to each other than the requested identity. The <code class="docutils literal notranslate"><span class="pre">refined</span></code> method
-(the default in this range) partitions such a component with Leiden, weighting each
+<p>Connected components can chain proteins through intermediate sequences.
+The configurable pipeline’s <code class="docutils literal notranslate"><span class="pre">refined</span></code> method partitions such a component
+with Leiden, weighting each
 edge by its identity excess over the threshold, and keeps the partition only when
 two cohesion tests pass: the mean within-part identity must exceed the threshold by
 at least <code class="docutils literal notranslate"><span class="pre">--refine-min-cohesion</span></code> of the remaining identity range (default 0.30, so
@@ -295,16 +353,14 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">auto</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="alignment-method">
 <h2>Alignment method<a class="headerlink" href="#alignment-method" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">--alignment</span></code> option controls how pairwise similarity is computed.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">align</span></code> – Banded Smith-Waterman alignment with BLOSUM62 scoring and affine gap penalties.
-Accurate, especially at low identity thresholds. This is the default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">align</span></code> – Smith–Waterman alignment with BLOSUM62 scoring and affine gap penalties
+(default). The indexed engine uses unbanded local alignment with gap costs 11/1.
+The configurable pipeline can use a banded alignment.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">kmer</span></code> – K-mer overlap scoring. Faster but less accurate below ~50% identity.</p></li>
 </ul>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Smith-Waterman alignment (default, accurate)</span>
@@ -318,8 +374,10 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </section>
 <section id="borderline-refinement">
 <h2>Borderline refinement<a class="headerlink" href="#borderline-refinement" title="Link to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code> enables a two-stage similarity check across identity thresholds.
-It admits local Smith-Waterman pairs down to 90% of the requested threshold, then
+<p><code class="docutils literal notranslate"><span class="pre">--borderline-refinement</span></code> selects the configurable pipeline’s two-stage
+similarity check. The indexed engine has its own automatic secondary alignment
+below 70% identity. When the manual option is enabled, the configurable pipeline
+admits local Smith-Waterman pairs down to 90% of the requested threshold, then
 recomputes borderline hits with global Needleman-Wunsch identity before accepting them.
 This recovers terminal-trimmed homologs while rejecting short local matches without
 global support.</p>
@@ -327,9 +385,6 @@ global support.</p>
 </pre></div>
 </div>
 <p>Default: off.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="threads">
 <h2>Threads<a class="headerlink" href="#threads" title="Link to this heading"></a></h2>
@@ -338,9 +393,6 @@ global support.</p>
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="gpu-acceleration">
 <h2>GPU acceleration<a class="headerlink" href="#gpu-acceleration" title="Link to this heading"></a></h2>
@@ -359,27 +411,21 @@ clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span cl
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">cpu</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="lsh-sensitivity">
 <h2>LSH sensitivity<a class="headerlink" href="#lsh-sensitivity" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">--sensitivity</span></code> option overrides the LSH sensitivity set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code>
-when <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code> is used. It has no effect in the default alignment mode,
-which does not use LSH. Higher sensitivity finds more candidate pairs but is slower.</p>
+when <code class="docutils literal notranslate"><span class="pre">--alignment</span> <span class="pre">kmer</span></code> is used. In alignment mode a nondefault sensitivity
+selects the configurable pipeline. The indexed search does not use LSH.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">low</span></code> – Fewer candidates, faster</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">medium</span></code> – Balanced</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">high</span></code> – More candidates, slower</p></li>
 </ul>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--sensitivity<span class="w"> </span>high
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--alignment<span class="w"> </span>kmer<span class="w"> </span>--sensitivity<span class="w"> </span>high
 </pre></div>
 </div>
 <p>Default: set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="sketch-size">
 <h2>Sketch size<a class="headerlink" href="#sketch-size" title="Link to this heading"></a></h2>
@@ -390,9 +436,6 @@ memory usage. Overrides the value set by <code class="docutils literal notransla
 </pre></div>
 </div>
 <p>Default: set by <code class="docutils literal notranslate"><span class="pre">--clustering-mode</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="k-mer-size">
 <h2>K-mer size<a class="headerlink" href="#k-mer-size" title="Link to this heading"></a></h2>
@@ -402,25 +445,23 @@ memory usage. Overrides the value set by <code class="docutils literal notransla
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">5</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="representative-selection">
 <h2>Representative selection<a class="headerlink" href="#representative-selection" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">--representative</span></code> option controls how a representative sequence is chosen for each cluster.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">longest</span></code> – Longest sequence in the cluster (default)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">median</span></code> – Member nearest the cluster’s median length, preferring longer
+ties (default). From 70% identity, the indexed engine chooses among the
+centers verified against every member. A different copy of an identical
+sequence can become the representative after reordering the input.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">longest</span></code> – Longest sequence in the cluster (the CD-HIT convention).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">centroid</span></code> – Sequence with highest average similarity to other cluster members</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">most_connected</span></code> – Sequence with the most edges in the similarity graph</p></li>
 </ul>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>--representative<span class="w"> </span>centroid
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>clustkit<span class="w"> </span>-i<span class="w"> </span>proteins.fasta<span class="w"> </span>-o<span class="w"> </span>output/<span class="w"> </span>--representative<span class="w"> </span>longest
 </pre></div>
 </div>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">longest</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">median</span></code></p>
 </section>
 <section id="output-format">
 <h2>Output format<a class="headerlink" href="#output-format" title="Link to this heading"></a></h2>
@@ -433,9 +474,6 @@ memory usage. Overrides the value set by <code class="docutils literal notransla
 </pre></div>
 </div>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">tsv</span></code></p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="plot-output">
 <h2>Plot output<a class="headerlink" href="#plot-output" title="Link to this heading"></a></h2>
@@ -450,9 +488,6 @@ saved as <code class="docutils literal notranslate"><span class="pre">cluster_si
 singleton count annotated. The right panel shows cumulative sequence coverage:
 the fraction of sequences in clusters of at least a given size. Together, these
 panels provide a quick sanity check of clustering granularity.</p>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 </section>
 <section id="all-options">
 <h2>All options<a class="headerlink" href="#all-options" title="Link to this heading"></a></h2>
@@ -566,8 +601,8 @@ panels provide a quick sanity check of clustering granularity.</p>
 <td><p>5</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--representative</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid</span></code>, or <code class="docutils literal notranslate"><span class="pre">most_connected</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">longest</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">median</span></code>, <code class="docutils literal notranslate"><span class="pre">longest</span></code>, <code class="docutils literal notranslate"><span class="pre">centroid</span></code>, or <code class="docutils literal notranslate"><span class="pre">most_connected</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">median</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--format</span></code></p></td>
 <td><p>Output format: <code class="docutils literal notranslate"><span class="pre">tsv</span></code> or <code class="docutils literal notranslate"><span class="pre">cdhit</span></code></p></td>
@@ -579,7 +614,6 @@ panels provide a quick sanity check of clustering granularity.</p>
 </tr>
 </tbody>
 </table>
-<hr class="docutils" />
 </section>
 </section>
 
@@ -587,8 +621,8 @@ panels provide a quick sanity check of clustering granularity.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../about/index.html" class="btn btn-neutral float-left" title="About" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="../tutorials/index.html" class="btn btn-neutral float-right" title="Tutorials" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../tutorials/index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../performance_assessment/index.html" class="btn btn-neutral float-right" title="Performance assessment" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
