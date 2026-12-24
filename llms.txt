@@ -2,17 +2,27 @@
 
 > Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.
 
+## Agent resources
+
+- [Repository instructions](https://jlsteenwyk.com/clustkit/AGENTS.md)
+- [Full documentation](https://jlsteenwyk.com/clustkit/llms-full.txt)
+- [Example proteins](https://jlsteenwyk.com/clustkit/example.fasta)
+- [Example command and expected clusters](https://jlsteenwyk.com/clustkit/example.json)
+- [Citation](https://jlsteenwyk.com/clustkit/CITATION.cff)
+- [Software metadata](https://jlsteenwyk.com/clustkit/software.jsonld)
+
 ## Documentation
 
-- [ClustKIT — Protein sequence clustering](https://jlsteenwyk.com/clustkit/) — Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences.
-- [Install ClustKIT and run your first protein clustering analysis](https://jlsteenwyk.com/clustkit/getting_started/) — Install ClustKIT with pip or from source, check the indexed CPU engine, and interpret clusters.tsv, representatives.fasta and run_info.json.
-- [Protein clustering tutorials — ClustKIT](https://jlsteenwyk.com/clustkit/tutorials/) — Run ClustKIT at low sequence identity, compare clustering methods, use GPU acceleration, select representatives and export CD-HIT-compatible output.
-- [ClustKIT command-line options and identity thresholds](https://jlsteenwyk.com/clustkit/advanced/) — Set sequence identity, alignment coverage, clustering method and thread count. Learn when ClustKIT uses weighted Leiden or checks each representative.
-- [Protein clustering FAQ — ClustKIT](https://jlsteenwyk.com/clustkit/frequently_asked_questions/) — How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements.
-- [ClustKIT benchmarks and reproducibility](https://jlsteenwyk.com/clustkit/performance_assessment/) — Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering.
-- [About ClustKIT — Developer and support](https://jlsteenwyk.com/clustkit/about/) — Find the developer of ClustKIT, report a protein clustering issue on GitHub or contact Jacob L. Steenwyk.
-- [ClustKIT release notes](https://jlsteenwyk.com/clustkit/change_log/) — Track changes to protein clustering algorithms, identity and coverage settings, native CPU support and command-line options in ClustKIT.
-- [Related phylogenetics tools — ClipKIT and PhyKIT](https://jlsteenwyk.com/clustkit/other_software/) — Explore ClipKIT for trimming multiple sequence alignments and PhyKIT for analyzing alignments and phylogenetic trees after protein clustering.
+- [ClustKIT — Protein sequence clustering](https://jlsteenwyk.com/clustkit/index.md) — Cluster protein sequences from FASTA or FASTQ files with ClustKIT. Run a six-protein example and export cluster assignments and representative sequences. ([HTML](https://jlsteenwyk.com/clustkit/))
+- [Install ClustKIT and run your first protein clustering analysis](https://jlsteenwyk.com/clustkit/getting_started/index.md) — Install ClustKIT with pip or from source, check the indexed CPU engine, and interpret clusters.tsv, representatives.fasta and run_info.json. ([HTML](https://jlsteenwyk.com/clustkit/getting_started/))
+- [Automate protein clustering with Python and AI agents — ClustKIT](https://jlsteenwyk.com/clustkit/agents/index.md) — Run ClustKIT in a workflow, check expected protein clusters with Python and find machine-readable documentation, example data and citation metadata. ([HTML](https://jlsteenwyk.com/clustkit/agents/))
+- [Protein clustering tutorials — ClustKIT](https://jlsteenwyk.com/clustkit/tutorials/index.md) — Run ClustKIT at low sequence identity, compare clustering methods, use GPU acceleration, select representatives and export CD-HIT-compatible output. ([HTML](https://jlsteenwyk.com/clustkit/tutorials/))
+- [ClustKIT command-line options and identity thresholds](https://jlsteenwyk.com/clustkit/advanced/index.md) — Set sequence identity, alignment coverage, clustering method and thread count. Learn when ClustKIT uses weighted Leiden or checks each representative. ([HTML](https://jlsteenwyk.com/clustkit/advanced/))
+- [Protein clustering FAQ — ClustKIT](https://jlsteenwyk.com/clustkit/frequently_asked_questions/index.md) — How does ClustKIT compare with CD-HIT and MMseqs2? Find answers about identity cutoffs, representative selection, memory use and GPU requirements. ([HTML](https://jlsteenwyk.com/clustkit/frequently_asked_questions/))
+- [ClustKIT benchmarks and reproducibility](https://jlsteenwyk.com/clustkit/performance_assessment/index.md) — Identify the benchmarked ClustKIT build, check the indexed CPU engine and reproduce the graph library versions used for protein clustering. ([HTML](https://jlsteenwyk.com/clustkit/performance_assessment/))
+- [About ClustKIT — Developer and support](https://jlsteenwyk.com/clustkit/about/index.md) — Find the developer of ClustKIT, report a protein clustering issue on GitHub or contact Jacob L. Steenwyk. ([HTML](https://jlsteenwyk.com/clustkit/about/))
+- [ClustKIT release notes](https://jlsteenwyk.com/clustkit/change_log/index.md) — Track changes to protein clustering algorithms, identity and coverage settings, native CPU support and command-line options in ClustKIT. ([HTML](https://jlsteenwyk.com/clustkit/change_log/))
+- [Related phylogenetics tools — ClipKIT and PhyKIT](https://jlsteenwyk.com/clustkit/other_software/index.md) — Explore ClipKIT for trimming multiple sequence alignments and PhyKIT for analyzing alignments and phylogenetic trees after protein clustering. ([HTML](https://jlsteenwyk.com/clustkit/other_software/))
 
 ## Software
 

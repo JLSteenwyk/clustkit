@@ -17,6 +17,12 @@
   "license": "https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE",
   "codeRepository": "https://github.com/JLSteenwyk/clustkit",
   "downloadUrl": "https://pypi.org/project/clustkit/",
+  "softwareHelp": {
+    "@type": "WebPage",
+    "url": "https://jlsteenwyk.com/clustkit/agents/"
+  },
+  "runtimePlatform": "Python 3.10 or newer",
+  "isAccessibleForFree": true,
   "releaseNotes": "https://jlsteenwyk.com/clustkit/change_log/",
   "image": "https://jlsteenwyk.com/clustkit/_static/img/logo.png",
   "author": {

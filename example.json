@@ -1,0 +1,10 @@
+{
+  "input": "https://jlsteenwyk.com/clustkit/example.fasta",
+  "argv": ["clustkit", "-i", "example.fasta", "-o", "example-results", "-t", "0.9", "--threads", "2"],
+  "expected": {
+    "num_sequences": 6,
+    "num_clusters": 3,
+    "groups": [["seq1", "seq2", "seq3"], ["seq4", "seq5"], ["seq6"]],
+    "representatives_per_cluster": 1
+  }
+}

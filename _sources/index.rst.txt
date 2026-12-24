@@ -55,6 +55,9 @@ Explore the docs
 
 .. container:: docs-paths
 
+   :doc:`Automate with scripts or agents <agents/index>`
+      Run a known example and verify cluster assignments with Python.
+
    :doc:`Follow a tutorial <tutorials/index>`
       Cluster your own proteins and inspect the results.
 
@@ -86,6 +89,7 @@ when reproducing an analysis.
 
    getting_started/index
    tutorials/index
+   Automation and AI agents <agents/index>
 
 .. toctree::
    :caption: Use ClustKIT

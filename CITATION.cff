@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Please cite ClustKIT and report the version or commit used for your analysis."
+type: software
+title: ClustKIT
+authors:
+  - family-names: Steenwyk
+    given-names: Jacob L.
+version: "0.2.0"
+date-released: 2026-12-23
+license: MIT
+repository-code: https://github.com/JLSteenwyk/clustkit
+url: https://jlsteenwyk.com/clustkit/
+abstract: >-
+  ClustKIT clusters protein sequences from FASTA or FASTQ files and
+  selects a representative sequence for each cluster.
+keywords:
+  - bioinformatics
+  - protein sequence clustering
+  - protein families
+  - sequence identity

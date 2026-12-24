@@ -388,3 +388,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
+
+.docs-formats {
+    margin: 2rem 0 1rem;
+    font-size: .9rem;
+    color: var(--docs-muted);
+}
+
+.docs-formats a {
+    color: var(--docs-accent);
+    text-decoration: underline;
+}

@@ -1,0 +1,261 @@
+
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Automate protein clustering with Python and AI agents — ClustKIT</title>
+
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=31b64775" />
+
+  
+    <link rel="shortcut icon" href="../_static/logo.png"/>
+    <link rel="canonical" href="https://jlsteenwyk.com/clustkit/agents/" />
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=938c9ccc"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>if (location.hostname === 'jlsteenwyk.com') {
+  const tag = document.createElement('script');
+  tag.src = 'https://jlsteenwyk.com/assets/js/analytics.js';
+  document.head.appendChild(tag);
+}</script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Clustering options" href="../advanced/index.html" />
+    <link rel="prev" title="Tutorials" href="../tutorials/index.html" />
+ 
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
+<link rel="help" type="text/plain" href="../llms.txt" title="ClustKIT documentation index">
+
+<link rel="alternate" type="text/markdown" href="https://jlsteenwyk.com/clustkit/agents/index.md" title="Read this page as Markdown">
+<meta name="description" content="Run ClustKIT in a workflow, check expected protein clusters with Python and find machine-readable documentation, example data and citation metadata.">
+<meta property="og:title" content="Automate protein clustering with Python and AI agents — ClustKIT">
+<meta property="og:description" content="Run ClustKIT in a workflow, check expected protein clusters with Python and find machine-readable documentation, example data and citation metadata.">
+<meta property="og:site_name" content="ClustKIT">
+<meta property="og:url" content="https://jlsteenwyk.com/clustkit/agents/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://jlsteenwyk.com/clustkit/_static/img/logo.png">
+<meta property="og:image:alt" content="ClustKIT logo">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "about": {"@id": "https://jlsteenwyk.com/clustkit/#software", "name": "ClustKIT", "url": "https://jlsteenwyk.com/clustkit/"}, "description": "Run ClustKIT in a workflow, check expected protein clusters with Python and find machine-readable documentation, example data and citation metadata.", "headline": "Automate protein clustering with Python and AI agents \u2014 ClustKIT", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "ClustKIT documentation", "url": "https://jlsteenwyk.com/clustkit/"}, "url": "https://jlsteenwyk.com/clustkit/agents/"}</script>
+
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Get started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/index.html">Installation and first run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Automation and AI agents</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#run-the-example-without-a-checkout">Run the example without a checkout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#verify-the-output-with-python">Verify the output with Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#choose-a-resource-for-your-agent">Choose a resource for your agent</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Use ClustKIT</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../advanced/index.html">Clustering options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../performance_assessment/index.html">Performance assessment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">About</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../change_log/index.html">Release notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other_software/index.html">Other software</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+<button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
+        aria-label="Toggle documentation navigation" aria-expanded="false"
+        aria-controls="docs-sidebar">
+  <span class="fa fa-bars" aria-hidden="true"></span>
+</button>
+<a href="../index.html">ClustKIT</a>
+<script>
+  (() => {
+    const sidebar = document.querySelector('.wy-nav-side');
+    const toggle = document.querySelector('.docs-menu-toggle');
+    const mobile = window.matchMedia('(max-width: 768px)');
+    sidebar.id = 'docs-sidebar';
+
+    const syncSidebar = () => {
+      const open = sidebar.classList.contains('shift');
+      toggle.setAttribute('aria-expanded', open);
+      sidebar.inert = mobile.matches && !open;
+    };
+
+    new MutationObserver(syncSidebar)
+      .observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+    mobile.addEventListener('change', syncSidebar);
+    syncSidebar();
+
+    toggle.addEventListener('click', event => {
+      if (event.detail === 0 && !sidebar.classList.contains('shift')) {
+        requestAnimationFrame(() => {
+          sidebar.querySelector('input[name="q"]').focus();
+        });
+      }
+    });
+
+    sidebar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches) {
+        toggle.click();
+        toggle.focus();
+      }
+    });
+  })();
+</script>
+
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Automate protein clustering with ClustKIT</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+
+           <div itemprop="articleBody">
+             
+  <section id="automate-protein-clustering-with-clustkit">
+<h1>Automate protein clustering with ClustKIT<a class="headerlink" href="#automate-protein-clustering-with-clustkit" title="Link to this heading"></a></h1>
+<p>Use the ClustKIT command-line interface in scripts, workflows and AI agents.
+This example checks an installation using six proteins with known groups.
+It needs Python 3.10 or newer.</p>
+<section id="run-the-example-without-a-checkout">
+<h2>Run the example without a checkout<a class="headerlink" href="#run-the-example-without-a-checkout" title="Link to this heading"></a></h2>
+<p>In a virtual environment, run these commands from a new directory.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>clustkit
+clustkit<span class="w"> </span>--version
+curl<span class="w"> </span>-fsSLO<span class="w"> </span>https://jlsteenwyk.com/clustkit/example.fasta
+clustkit<span class="w"> </span>-i<span class="w"> </span>example.fasta<span class="w"> </span>-o<span class="w"> </span>example-results<span class="w"> </span>-t<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--threads<span class="w"> </span><span class="m">2</span>
+</pre></div>
+</div>
+<p>The <a class="reference external" href="https://jlsteenwyk.com/clustkit/example.json">JSON example</a>
+contains the input URL, command arguments and expected groups. The six
+proteins should form three clusters. Numeric cluster IDs can vary, so
+compare the sets of sequence IDs.</p>
+</section>
+<section id="verify-the-output-with-python">
+<h2>Verify the output with Python<a class="headerlink" href="#verify-the-output-with-python" title="Link to this heading"></a></h2>
+<p>This check uses the Python standard library. Run it in the directory
+containing <code class="docutils literal notranslate"><span class="pre">example-results</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"example-results"</span><span class="p">)</span>
+<span class="n">info</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">((</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"run_info.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+<span class="n">groups</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+<span class="n">representatives</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">with</span> <span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"clusters.tsv"</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">handle</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">):</span>
+        <span class="n">groups</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"cluster_id"</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"sequence_id"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"is_representative"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"True"</span><span class="p">:</span>
+            <span class="n">representatives</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"cluster_id"</span><span class="p">])</span>
+
+<span class="k">assert</span> <span class="n">info</span><span class="p">[</span><span class="s2">"num_sequences"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">6</span> <span class="ow">and</span> <span class="n">info</span><span class="p">[</span><span class="s2">"num_clusters"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">3</span>
+<span class="k">assert</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">sorted</span><span class="p">,</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">==</span> <span class="p">[</span>
+    <span class="p">[</span><span class="s2">"seq1"</span><span class="p">,</span> <span class="s2">"seq2"</span><span class="p">,</span> <span class="s2">"seq3"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"seq4"</span><span class="p">,</span> <span class="s2">"seq5"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"seq6"</span><span class="p">]</span>
+<span class="p">]</span>
+<span class="k">assert</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">representatives</span><span class="p">)</span> <span class="o">==</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"version"</span><span class="p">],</span> <span class="n">info</span><span class="p">[</span><span class="s2">"parameters"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"protein_engine"</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Read <code class="docutils literal notranslate"><span class="pre">representatives.fasta</span></code> for one protein per cluster. Save the input,
+command and <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> with your analysis. An engine value of
+<code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code> confirms that the indexed CPU engine ran.
+See <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> for other configurations and
+<a class="reference internal" href="../frequently_asked_questions/index.html#pairwise-cutoff"><span class="std std-ref">Does every pair in a cluster meet the cutoff?</span></a> for the meaning of the identity threshold.</p>
+</section>
+<section id="choose-a-resource-for-your-agent">
+<h2>Choose a resource for your agent<a class="headerlink" href="#choose-a-resource-for-your-agent" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><a class="reference external" href="https://jlsteenwyk.com/clustkit/AGENTS.md">AGENTS.md</a> covers setup, source files and tests.</p></li>
+<li><p><a class="reference external" href="https://jlsteenwyk.com/clustkit/llms.txt">llms.txt</a> links individual Markdown guides.</p></li>
+<li><p><a class="reference external" href="https://jlsteenwyk.com/clustkit/llms-full.txt">llms-full.txt</a> contains the complete documentation in one file.</p></li>
+<li><p><a class="reference external" href="https://jlsteenwyk.com/clustkit/software.jsonld">Software metadata</a> identifies the package, repository and license.</p></li>
+<li><p><a class="reference external" href="https://jlsteenwyk.com/clustkit/CITATION.cff">CITATION.cff</a> gives the software citation. Check the <a class="reference internal" href="../performance_assessment/index.html#benchmark-version"><span class="std std-ref">benchmark version</span></a> before citing performance results.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+
+<p class="docs-formats"><a href="https://jlsteenwyk.com/clustkit/agents/index.md">Read as Markdown</a> ·
+<a href="../llms.txt">Agent index</a></p>
+
+
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="../tutorials/index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../advanced/index.html" class="btn btn-neutral float-right" title="Clustering options" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024 Jacob L. Steenwyk.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
