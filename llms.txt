@@ -1,0 +1,11 @@
+# ClustKIT
+
+> Command-line protein sequence clustering for FASTA and FASTQ files. ClustKIT writes cluster assignments, representative proteins and a JSON run summary.
+
+## Start here
+
+- [Agent instructions](https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/AGENTS.md) — Run the example, interpret outputs and test a checkout.
+- [Documentation index](https://jlsteenwyk.com/clustkit/llms.txt) — Choose a guide by task.
+- [Full documentation](https://jlsteenwyk.com/clustkit/llms-full.txt) — Read all guides in one request.
+- [Example and expected groups](https://jlsteenwyk.com/clustkit/example.json) — Check a six-protein run.
+- [Software citation](https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/CITATION.cff) — Cite the release used.

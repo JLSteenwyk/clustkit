@@ -2,7 +2,12 @@
 
 import json
 from pathlib import Path
+from shutil import copyfile
+from urllib.parse import urljoin
 from xml.etree import ElementTree as ET
+
+from bs4 import BeautifulSoup
+from markdownify import markdownify
 
 BASE = "https://jlsteenwyk.com/clustkit/"
 REPO = "https://github.com/JLSteenwyk/clustkit"
@@ -15,6 +20,10 @@ PAGES = {
     "getting_started/index": (
         "Install ClustKIT and run your first protein clustering analysis",
         "Install ClustKIT with pip or from source, check the indexed CPU engine, and interpret clusters.tsv, representatives.fasta and run_info.json.",
+    ),
+    "agents/index": (
+        "Automate protein clustering with Python and AI agents — ClustKIT",
+        "Run ClustKIT in a workflow, check expected protein clusters with Python and find machine-readable documentation, example data and citation metadata.",
     ),
     "tutorials/index": (
         "Protein clustering tutorials — ClustKIT",
@@ -67,6 +76,9 @@ def software(app):
         "license": REPO + "/blob/main/LICENSE",
         "codeRepository": REPO,
         "downloadUrl": PYPI,
+        "softwareHelp": {"@type": "WebPage", "url": url("agents/index")},
+        "runtimePlatform": "Python 3.10 or newer",
+        "isAccessibleForFree": True,
         "releaseNotes": url("change_log/index"),
         "image": BASE + "_static/img/logo.png",
         "author": {"@type": "Person", "name": "Jacob L. Steenwyk", "url": "https://jlsteenwyk.com/"},
@@ -91,8 +103,32 @@ def page_context(app, name, template, context, doctree):
         }
     context.update(
         pageurl=url(name), heading=heading, summary=description,
-        structured=data, social_image=BASE + "_static/img/logo.png",
+        markdown_url=BASE + name + ".md", structured=data,
+        social_image=BASE + "_static/img/logo.png",
     )
+
+
+def export_markdown(app, name):
+    """Render only article content, with links usable outside the website."""
+    path = Path(app.builder.get_outfilename(name))
+    article = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser").select_one('[role="main"]')
+    for anchor in article.select(".headerlink"):
+        anchor.decompose()
+    for tag in article.select("[href], [src]"):
+        for attr in ("href", "src"):
+            if tag.has_attr(attr):
+                tag[attr] = urljoin(url(name), tag[attr])
+    for block in article.select("pre"):
+        wrapper = block.find_parent(class_=lambda c: c and c.startswith("highlight-"))
+        if wrapper:
+            block["lang"] = wrapper["class"][0].removeprefix("highlight-")
+    text = markdownify(
+        str(article), heading_style="ATX", bullets="-", escape_underscores=False,
+        code_language_callback=lambda pre: pre.get("lang", ""),
+    ).strip()
+    page = f"{text}\n\n[Source]({url(name)})\n"
+    (Path(app.outdir) / (name + ".md")).write_text(page, encoding="utf-8")
+    return page
 
 
 def write_indexes(app, exception):
@@ -103,13 +139,30 @@ def write_indexes(app, exception):
         from sphinx.util import logging
         logging.getLogger(__name__).warning("Add page summaries for %s", sorted(missing))
     out = Path(app.outdir)
+    docs = Path(app.srcdir)
+    for filename in ("AGENTS.md", "CITATION.cff"):
+        copyfile(docs.parent / filename, out / filename)
+    for filename in ("example.fasta", "example.json"):
+        copyfile(docs / "getting_started" / filename, out / filename)
     root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    lines = ["# ClustKIT", "", "> " + PAGES["index"][1], "", "## Documentation", ""]
+    pages = []
+    lines = [
+        "# ClustKIT", "", "> " + PAGES["index"][1], "", "## Agent resources", "",
+        f"- [Repository instructions]({BASE}AGENTS.md)",
+        f"- [Full documentation]({BASE}llms-full.txt)",
+        f"- [Example proteins]({BASE}example.fasta)",
+        f"- [Example command and expected clusters]({BASE}example.json)",
+        f"- [Citation]({BASE}CITATION.cff)",
+        f"- [Software metadata]({BASE}software.jsonld)",
+        "", "## Documentation", "",
+    ]
     for name, (title, description) in PAGES.items():
         if name not in app.env.found_docs:
             continue
         ET.SubElement(ET.SubElement(root, "url"), "loc").text = url(name)
-        lines.append(f"- [{title}]({url(name)}) — {description}")
+        pages.append(export_markdown(app, name))
+        lines.append(f"- [{title}]({BASE}{name}.md) — {description} ([HTML]({url(name)}))")
+    (out / "llms-full.txt").write_text("\n---\n\n".join(pages), encoding="utf-8")
     lines.extend(["", "## Software", "", f"- [Source code]({REPO})",
                   f"- [Python package]({PYPI})",
                   f"- [Release {app.config.release}]({REPO}/releases/tag/v{app.config.release})"])

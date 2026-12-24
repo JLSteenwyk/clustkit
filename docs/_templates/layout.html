@@ -9,6 +9,7 @@
 <link rel="sitemap" type="application/xml" href="{{ pathto('sitemap.xml', 1) }}">
 <link rel="help" type="text/plain" href="{{ pathto('llms.txt', 1) }}" title="ClustKIT documentation index">
 {% if structured %}
+<link rel="alternate" type="text/markdown" href="{{ markdown_url|e }}" title="Read this page as Markdown">
 <meta name="description" content="{{ summary|e }}">
 <meta property="og:title" content="{{ heading|e }}">
 <meta property="og:description" content="{{ summary|e }}">
@@ -24,6 +25,14 @@
 <script type="application/ld+json">{{ structured | tojson }}</script>
 {% elif pagename in ('search', 'genindex') %}
 <meta name="robots" content="noindex,follow">
+{% endif %}
+{% endblock %}
+
+{% block document %}
+{{ super() }}
+{% if markdown_url %}
+<p class="docs-formats"><a href="{{ markdown_url|e }}">Read as Markdown</a> ·
+<a href="{{ pathto('llms.txt', 1) }}">Agent index</a></p>
 {% endif %}
 {% endblock %}
 

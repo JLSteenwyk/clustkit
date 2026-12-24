@@ -33,7 +33,19 @@
     </p>
 </p>
 
-ClustKIT groups protein sequences from FASTA or FASTQ files and writes one representative per cluster. The default CPU engine uses evidence across both proteins to recover distant family members. At 70% identity and above it checks that every member matches its representative.
+ClustKIT is a command-line tool for protein sequence clustering. It reads FASTA or FASTQ and writes cluster assignments, representative proteins and a JSON run summary. At 70% identity and above, the indexed CPU engine verifies each member against its representative.
+
+## Automation and AI agents
+
+Start with [AGENTS.md](AGENTS.md) for a checkout or use the [automation guide](https://jlsteenwyk.com/clustkit/agents/) for a standalone Python check. After installation, run this example from the repository root.
+
+```bash
+clustkit -i docs/getting_started/example.fasta -o example-results -t 0.9 --threads 2
+```
+
+Expect three clusters from six proteins. Compare against the [expected groups](docs/getting_started/example.json).
+
+[Documentation index](https://jlsteenwyk.com/clustkit/llms.txt) · [Full Markdown documentation](https://jlsteenwyk.com/clustkit/llms-full.txt) · [Software citation](CITATION.cff)
 
 ## Choosing a threshold
 

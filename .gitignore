@@ -31,6 +31,7 @@ s41592-026-03030-z.pdf
 # Result files
 *.log
 *.json
+!docs/getting_started/example.json
 !pyproject.toml
 
 # Misc
