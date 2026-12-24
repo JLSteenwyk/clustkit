@@ -4,23 +4,34 @@
 Change log
 ==========
 
-^^^^^
-
 **Unreleased**
 
-- Coverage-aware edge acceptance: pairs are linked only when the best local
-  alignment spans at least ``--min-coverage`` of both sequences (default 0.8
-  below 50% identity, 0.7 at 50% and above); ``--coverage-mode shorter`` keeps
-  fragments with their full-length parents. This removes spurious merges
-  between short sequences and between multi-domain proteins that share one
-  domain.
+- Added an optional C++17 and OpenMP engine for the default balanced CPU
+  command at thresholds from 0.30 through 1.0. It searches one index across
+  the full input and uses unbanded affine local alignments. Corrected the
+  asymmetric asparagine–aspartate substitution score.
+- Below 0.70, weighted Leiden clustering now uses terminal evidence, composition
+  checks and a limited end-to-end alignment check to recover family members
+  and reduce merges involving only a shared domain.
+- From 0.70, every member must match the representative in the indexed engine.
+  The median-length rule is restricted to verified centers. Other member pairs
+  can fall below the cutoff. Inspect ``parameters.partition`` in ``run_info.json``
+  for ``leiden`` or ``agreement``.
+- Manual methods, GPU requests and installations without the optional native
+  engine retain the configurable pipeline described below.
+
+**Configurable pipeline**
+
+- Direct alignment edges require ``--min-coverage`` on both sequences by
+  default (0.8 below 50% identity, 0.7 at 50% and above).
+  ``--coverage-mode shorter`` allows fragments to join their full-length parents.
 - Pairs whose shorter sequence is under 60 residues must also reach 20 bits
   (BLOSUM62 11/1 Karlin-Altschul statistics), which removes chance alignments
   between short peptides at low thresholds.
 - ``--identity-mode alignment`` offers identity over alignment columns
   including gaps (BLAST/MMseqs2 convention) as an alternative to the default
   CD-HIT-style identity over the shorter sequence.
-- Between 50% and 90% identity the automatic clustering method is now
+- Between 50% and 90% identity the configurable pipeline's automatic clustering method is
   ``refined``: connected components, with Leiden applied inside components of
   more than 100 members only when the parts are much tighter than the requested
   threshold (mean within-part identity at least 30% of the remaining identity
@@ -56,8 +67,13 @@ Change log
 - Fixed a buffer overflow in the k-mer index scorer on long, low-complexity
   sequences, and a reduced-alphabet encoding mismatch in hybrid candidate
   augmentation.
-
-^^^^^
+- The default representative is now ``--representative median``, the member
+  whose length is closest to the cluster's median length, ties going to the
+  longer sequence (two-member clusters keep their longer sequence). In earlier
+  reviewed Swiss-Prot comparisons with fixed membership, median representatives
+  agreed more often in GO molecular function with the other members. Use
+  ``--representative longest`` to restore the CD-HIT convention. Switching
+  from the indexed engine can also change membership.
 
 **0.1.0**
 
@@ -71,5 +87,3 @@ Change log
 - C/OpenMP alignment kernel with multi-threaded execution
 - Output formats: TSV and CD-HIT-compatible
 - Representative selection: longest, centroid, most_connected
-
-^^^^^

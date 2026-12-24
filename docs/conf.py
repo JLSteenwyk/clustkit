@@ -11,7 +11,7 @@ sys.path.append(os.path.abspath("./_ext"))
 
 # -- Project information -----------------------------------------------------
 
-project = "clustkit"
+project = "ClustKIT"
 copyright = "2024 Jacob L. Steenwyk"
 author = "Jacob L. Steenwyk <jlsteenwyk@gmail.com>"
 
@@ -34,12 +34,11 @@ pygments_style = None
 
 # -- Options for HTML output -------------------------------------------------
 
-html_favicon = "_static/img/flavicon.png"
+html_favicon = "_static/img/logo.png"
 
 html_theme = "sphinx_rtd_theme"
 
 html_theme_options = {
-    "body_max_width": "900px",
     "logo_only": True,
 }
 html_logo = "_static/img/logo.png"
@@ -47,14 +46,6 @@ html_show_sourcelink = False
 
 html_static_path = ["_static"]
 
-html_sidebars = {
-    "**": [
-        "sidebar-top.html",
-        "navigation.html",
-        "relations.html",
-        "searchbox.html",
-    ]
-}
 
 
 # -- Options for HTMLHelp output ---------------------------------------------

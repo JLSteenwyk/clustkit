@@ -1,17 +1,18 @@
 .. _advanced:
 
 
-Advanced usage
-==============
+Clustering options
+==================
 
-^^^^^
+.. note::
 
-ClustKIT clusters protein sequences through a six-phase pipeline: k-mer index
-candidate generation, banded Smith-Waterman alignment, coverage-aware edge
-acceptance, similarity graph construction, graph partitioning, and representative
-selection. Many aspects of this pipeline can be tuned via command-line options.
+   The indexed CPU engine is under development. The public main branch
+   and PyPI release 0.1.2 use the configurable pipeline. Instructions
+   specific to the indexed engine require a development build.
 
-|
+The default command can use the indexed CPU engine or the configurable
+pipeline. Both accept the same input and write the same output formats.
+
 
 General usage
 -------------
@@ -20,13 +21,35 @@ General usage
 
 	clustkit -i <input.fasta> -o <output_dir> [options]
 
-|
+The indexed engine requires a working C++17/OpenMP extension and the default
+balanced CPU settings at thresholds from 0.30 through 1.0. The input must
+contain at least two nonempty sequences, each at most 32,768 residues long,
+with fewer than 2,147,483,647 residues in total.
+
+Check the ``parameters`` object in ``run_info.json`` after each run.
+
+- ``protein_engine`` equal to ``indexed-affine`` identifies the indexed run.
+  ``partition`` gives the actual algorithm. For compatibility the
+  ``cluster_method_resolved`` field calls the high-identity method ``refined``.
+- Below 0.70, ``leiden`` partitions a graph weighted by identity, terminal
+  agreement and evidence of partial matches. Strong local near misses may
+  qualify after an end-to-end alignment. Grouping is transitive, so members
+  can fall below the local cutoff to each other or to the representative.
+- At 0.70 and above, ``agreement`` groups sequences to favor verified pairs
+  and penalize unsupported pairs. Every member must match its representative.
+  Two members that both match the same center may fail with each other.
+
+Other inputs, GPU or ``--device auto`` requests, explicit clustering methods,
+nondefault search, refinement, coverage or representative strategies and a
+missing native extension use the configurable pipeline. Changing a single
+setting can therefore change the search, partition and representatives.
+
 
 Identity threshold
 ------------------
 
 The ``-t`` / ``--threshold`` option sets the sequence identity threshold (0.0-1.0).
-Pairs with identity below this threshold are excluded from the similarity graph.
+This threshold applies to the alignment used to accept a direct link.
 
 .. code-block:: shell
 
@@ -38,15 +61,12 @@ Pairs with identity below this threshold are excluded from the similarity graph.
 
 Default: ``0.9``
 
-Identity is the number of identical aligned residues in the best local alignment
-divided by the length of the shorter sequence, the same definition used by CD-HIT.
-``--identity-mode alignment`` divides by the number of alignment columns including
-gap columns instead (the BLAST and MMseqs2 convention); it is stricter for gapped
-alignments and more lenient for partial ones, and on held-out Pfam seed families it
-recovered fewer family pairs, so it is not the default. A pair is linked only when it
-also satisfies the alignment coverage rule described below, and pairs whose shorter
-sequence is under 60 residues must additionally score at least 20 bits so that
-chance alignments between short peptides are not linked at low thresholds.
+Default identity is the number of identical aligned residues divided by
+the length of the shorter sequence. ``--identity-mode alignment`` uses
+the number of alignment columns including gaps as the denominator.
+The local alignment must also score at least 20 bits when the shorter
+sequence has fewer than 60 residues. The indexed engine applies an additional
+length-dependent information filter below 70% identity.
 
 .. code-block:: shell
 
@@ -55,23 +75,21 @@ chance alignments between short peptides are not linked at low thresholds.
 
 Default: ``--identity-mode shorter``
 
-|
 
 Alignment coverage
 ------------------
 
 Local alignments can score well on a shared domain or a short fragment while
-leaving most of one sequence unaligned. ``--min-coverage`` sets the fraction of
-sequence length that the best local alignment must span for two sequences to be
-linked. Its default is threshold-aware: 0.8 below 50% identity, where chance
-local alignments between short sequences are common, and 0.7 at 50% identity
-and above, where they are rare and the rule only needs to separate multi-domain
-architectures while tolerating domain-boundary variation. ``--coverage-mode``
-controls which sequences the rule applies to:
+leaving most of one sequence unaligned. ``--min-coverage`` sets the fraction
+of sequence length the local alignment must span for a direct link. The indexed
+engine can also recheck significant near misses below 70% identity with an
+end-to-end alignment. That check requires the requested shorter-length identity
+and aligned residue pairs covering at least 70% of the longer protein.
+The two coverage settings affect direct links.
 
 - ``both`` -- The alignment must cover at least ``--min-coverage`` of both
-  sequences (default). Two-domain proteins that share one domain are kept apart,
-  and short fragments do not merge with full-length sequences.
+  sequences (default). This reduces the risk of joining proteins on a shared
+  domain. Some shared-domain errors remain.
 - ``shorter`` -- The alignment must cover at least ``--min-coverage`` of the
   shorter sequence only. Fragments cluster with their full-length parents, but
   shared domains can link different architectures.
@@ -92,12 +110,18 @@ controls which sequences the rule applies to:
 
 Default: ``--min-coverage`` 0.8 below 50% identity and 0.7 otherwise, ``--coverage-mode both``
 
-|
 
 Candidate generation
 --------------------
 
-Before alignment, every sequence is scored against a k-mer index of the whole
+The indexed CPU engine orders proteins by length and residues, combines
+eligible exact copies and searches in both directions. Sparse and short
+queries get additional comparisons. The search keeps up to 64–384 proposals
+per query in the main pass, depending on collection size. At 50,000 and
+100,000 sequences it still uses a single index. Large length differences,
+repeated words or a crowded list can cause missed links.
+
+**Configurable pipeline.** Before alignment, each sequence is scored against a k-mer index of the whole
 input. Shared k-mers that fall on a consistent alignment diagonal rank the
 targets, and the best-scoring targets per query become alignment candidates. The
 alphabet and k-mer size follow the identity threshold: exact 5-mers at 70%
@@ -121,12 +145,12 @@ sequences below a mode-dependent length (150 residues below 50% identity and 80
 residues between 50% and 70% in ``balanced`` mode) are compared exhaustively
 against every sequence whose length ratio could satisfy the coverage rule.
 
-|
 
 Clustering mode
 ---------------
 
-The ``--clustering-mode`` option provides threshold-aware presets that configure
+With the native extension and default settings, ``balanced`` uses the indexed
+engine described above. In the configurable pipeline the presets configure
 how many k-mer index candidates are kept per sequence and the short-sequence
 length below which sequences are compared exhaustively. In ``--alignment kmer``
 mode the presets configure sketch size and LSH sensitivity instead.
@@ -146,15 +170,15 @@ mode the presets configure sketch size and LSH sensitivity instead.
 
 Default: ``balanced``
 
-|
 
 Clustering method
 -----------------
 
 The ``--cluster-method`` option selects how the similarity graph is partitioned into clusters.
 
-- ``auto`` -- Threshold-aware partitioning (default): Leiden below 50% and at 90%+ identity;
-  ``refined`` connected components from 50% up to (but excluding) 90% identity.
+- ``auto`` -- The indexed engine uses weighted Leiden below 70% and agreement
+  with verified representatives from 70%. The configurable pipeline uses
+  Leiden below 50% and at 90% or higher, and ``refined`` between those cutoffs.
 - ``leiden`` -- Leiden community detection. Optimizes a global modularity objective.
   Produces well-connected clusters, especially at low identity thresholds.
 - ``connected`` -- Connected components. Every pair of sequences above threshold in the same
@@ -165,11 +189,9 @@ The ``--cluster-method`` option selects how the similarity graph is partitioned 
   ``--refine-min-size`` members (default 100), kept only when the parts are much
   tighter than the requested threshold (see below).
 
-Connected components give the highest family recall between 50% and 90% identity on
-curated domain families, but they link sequences transitively: a family of many close
-orthologs is chained into one cluster even when its members fall into groups that are
-far more similar to each other than the requested identity. The ``refined`` method
-(the default in this range) partitions such a component with Leiden, weighting each
+Connected components can chain proteins through intermediate sequences.
+The configurable pipeline's ``refined`` method partitions such a component
+with Leiden, weighting each
 edge by its identity excess over the threshold, and keeps the partition only when
 two cohesion tests pass: the mean within-part identity must exceed the threshold by
 at least ``--refine-min-cohesion`` of the remaining identity range (default 0.30, so
@@ -211,15 +233,15 @@ is never touched. Setting the gates, ``--refine-peel-cohesion`` and
 
 Default: ``auto``
 
-|
 
 Alignment method
 ----------------
 
 The ``--alignment`` option controls how pairwise similarity is computed.
 
-- ``align`` -- Banded Smith-Waterman alignment with BLOSUM62 scoring and affine gap penalties.
-  Accurate, especially at low identity thresholds. This is the default.
+- ``align`` -- Smith–Waterman alignment with BLOSUM62 scoring and affine gap penalties
+  (default). The indexed engine uses unbanded local alignment with gap costs 11/1.
+  The configurable pipeline can use a banded alignment.
 - ``kmer`` -- K-mer overlap scoring. Faster but less accurate below ~50% identity.
 
 .. code-block:: shell
@@ -235,8 +257,10 @@ Default: ``align``
 Borderline refinement
 ---------------------
 
-``--borderline-refinement`` enables a two-stage similarity check across identity thresholds.
-It admits local Smith-Waterman pairs down to 90% of the requested threshold, then
+``--borderline-refinement`` selects the configurable pipeline's two-stage
+similarity check. The indexed engine has its own automatic secondary alignment
+below 70% identity. When the manual option is enabled, the configurable pipeline
+admits local Smith-Waterman pairs down to 90% of the requested threshold, then
 recomputes borderline hits with global Needleman-Wunsch identity before accepting them.
 This recovers terminal-trimmed homologs while rejecting short local matches without
 global support.
@@ -247,7 +271,6 @@ global support.
 
 Default: off.
 
-|
 
 Threads
 -------
@@ -260,7 +283,6 @@ The ``--threads`` option controls the number of CPU threads used for alignment.
 
 Default: ``1``
 
-|
 
 GPU acceleration
 ----------------
@@ -282,14 +304,13 @@ This requires the ``clustkit[gpu]`` installation.
 
 Default: ``cpu``
 
-|
 
 LSH sensitivity
 ---------------
 
 The ``--sensitivity`` option overrides the LSH sensitivity set by ``--clustering-mode``
-when ``--alignment kmer`` is used. It has no effect in the default alignment mode,
-which does not use LSH. Higher sensitivity finds more candidate pairs but is slower.
+when ``--alignment kmer`` is used. In alignment mode a nondefault sensitivity
+selects the configurable pipeline. The indexed search does not use LSH.
 
 - ``low`` -- Fewer candidates, faster
 - ``medium`` -- Balanced
@@ -297,11 +318,10 @@ which does not use LSH. Higher sensitivity finds more candidate pairs but is slo
 
 .. code-block:: shell
 
-	clustkit -i proteins.fasta -o output/ -t 0.3 --sensitivity high
+	clustkit -i proteins.fasta -o output/ -t 0.3 --alignment kmer --sensitivity high
 
 Default: set by ``--clustering-mode``
 
-|
 
 Sketch size
 -----------
@@ -316,7 +336,6 @@ memory usage. Overrides the value set by ``--clustering-mode``.
 
 Default: set by ``--clustering-mode``
 
-|
 
 K-mer size
 ----------
@@ -330,24 +349,26 @@ The ``-k`` / ``--kmer-size`` option sets the k-mer length for MinHash sketching 
 
 Default: ``5``
 
-|
 
 Representative selection
 ------------------------
 
 The ``--representative`` option controls how a representative sequence is chosen for each cluster.
 
-- ``longest`` -- Longest sequence in the cluster (default)
+- ``median`` -- Member nearest the cluster's median length, preferring longer
+  ties (default). From 70% identity, the indexed engine chooses among the
+  centers verified against every member. A different copy of an identical
+  sequence can become the representative after reordering the input.
+- ``longest`` -- Longest sequence in the cluster (the CD-HIT convention).
 - ``centroid`` -- Sequence with highest average similarity to other cluster members
 - ``most_connected`` -- Sequence with the most edges in the similarity graph
 
 .. code-block:: shell
 
-	clustkit -i proteins.fasta -o output/ --representative centroid
+	clustkit -i proteins.fasta -o output/ --representative longest
 
-Default: ``longest``
+Default: ``median``
 
-|
 
 Output format
 -------------
@@ -363,7 +384,6 @@ The ``--format`` option controls the output format.
 
 Default: ``tsv``
 
-|
 
 Plot output
 -----------
@@ -384,7 +404,6 @@ singleton count annotated. The right panel shows cumulative sequence coverage:
 the fraction of sequences in clusters of at least a given size. Together, these
 panels provide a quick sanity check of clustering granularity.
 
-|
 
 All options
 -----------
@@ -469,13 +488,11 @@ All options
      - K-mer size for sketching (``--alignment kmer``)
      - 5
    * - ``--representative``
-     - ``longest``, ``centroid``, or ``most_connected``
-     - ``longest``
+     - ``median``, ``longest``, ``centroid``, or ``most_connected``
+     - ``median``
    * - ``--format``
      - Output format: ``tsv`` or ``cdhit``
      - ``tsv``
    * - ``--plot``
      - Generate cluster size distribution plot
      - off
-
-^^^^^

@@ -4,11 +4,14 @@
 Tutorials
 =========
 
-^^^^^
+.. note::
+
+   The indexed CPU engine is under development. The public main branch
+   and PyPI release 0.1.2 use the configurable pipeline. Instructions
+   specific to the indexed engine require a development build.
 
 The following tutorials demonstrate common ClustKIT workflows using real protein sequence data.
 
-|
 
 Tutorial 1: Basic clustering
 -----------------------------
@@ -26,6 +29,10 @@ This produces three output files:
 - ``results_50/representatives.fasta`` -- Representative sequences
 - ``results_50/run_info.json`` -- Run statistics
 
+Look for ``indexed-affine`` in ``parameters.protein_engine`` and
+``leiden`` in ``parameters.partition`` in the JSON file. If these fields
+are absent, see :ref:`advanced` for installation and configuration checks.
+
 The ``clusters.tsv`` file is tab-separated with three columns:
 
 .. code-block:: none
@@ -36,38 +43,34 @@ The ``clusters.tsv`` file is tab-separated with three columns:
 	seq_007	1	True
 	...
 
-|
 
 Tutorial 2: Low-identity clustering
 ------------------------------------
 
-Clustering at low identity thresholds (30-50%) is where ClustKIT provides the
-greatest advantage over greedy methods like CD-HIT and Linclust. The Leiden
-community detection algorithm produces well-connected clusters even when
-sequence similarity is sparse.
+For distant protein families, start with the default CPU command. The
+indexed engine weighs evidence from both ends of each protein and can
+recheck near misses by end-to-end alignment.
 
 .. code-block:: shell
 
-	# Cluster at 30% identity with accurate mode
-	clustkit -i proteins.fasta -o results_30/ -t 0.3 \
-		--clustering-mode accurate --threads 8
+	# Cluster at 30% identity
+	clustkit -i proteins.fasta -o results_30/ -t 0.3 --threads 8
 
-For maximum sensitivity at low thresholds, use ``--clustering-mode accurate``.
-This keeps more k-mer index candidates per sequence and compares more short
-sequences exhaustively, at the cost of additional alignments.
+Some members of a family can fall below 30% local identity to each other.
+The ``accurate`` preset uses the configurable pipeline and a different
+search budget. It can change both membership and runtime.
 
-|
 
 Tutorial 3: GPU-accelerated clustering
 ---------------------------------------
 
-For large datasets, GPU acceleration can significantly reduce alignment time.
-This requires the ``clustkit[gpu]`` installation.
+The configurable pipeline can use a GPU for alignment. From this source
+checkout, install the optional dependencies for CUDA 12.x.
 
 .. code-block:: shell
 
 	# Install with GPU support
-	pip install clustkit[gpu]
+	python -m pip install -e ".[gpu]"
 
 	# Cluster using a single GPU
 	clustkit -i large_proteins.fasta -o results_gpu/ -t 0.3 \
@@ -79,21 +82,20 @@ The ``--device`` option accepts:
 - ``auto`` -- Automatically benchmark CPU vs. GPU and pick the fastest
 - ``0``, ``1``, etc. -- A specific GPU device ID
 
-GPU acceleration provides the greatest speedup at low identity thresholds where
-the alignment phase dominates runtime. At t = 0.3, a single GPU provides ~1.3x
-speedup over 8 CPU threads, and dual GPUs provide ~2.7x speedup.
+Check the log for GPU selection and alignment. An unavailable device can
+lead to CPU fallback. Measure both quality and runtime on your inputs
+before switching, since this pipeline differs from the indexed CPU engine.
 
-|
 
 Tutorial 4: Comparing clustering methods
 -----------------------------------------
 
-ClustKIT supports three clustering methods. This tutorial compares them on the
-same input.
+An explicit method selects the configurable pipeline. The following
+examples compare three manual methods on the same input.
 
 .. code-block:: shell
 
-	# Leiden community detection (default below 50% and at 90%+)
+	# Leiden community detection
 	clustkit -i proteins.fasta -o results_leiden/ -t 0.5 \
 		--cluster-method leiden --threads 8
 
@@ -105,23 +107,14 @@ same input.
 	clustkit -i proteins.fasta -o results_greedy/ -t 0.5 \
 		--cluster-method greedy --threads 8
 
-**When to use each method:**
+**When to use each method**
 
-- **Leiden** (default below 50% and at 90% and above): Best for low identity
-  thresholds. Optimizes a global modularity objective and avoids the chain-extension
-  artifacts of greedy methods.
-- **Refined connected components** (default from 50% to below 90%): every pair above
-  threshold shares a cluster, except that components of more than 100 members made of
-  groups much tighter than the threshold are split along those groups, individually
-  tight groups are peeled out of loose components, redundant components are split
-  along their groups, and large parts are re-examined.
-- **Connected components**: Useful when every pair above threshold should be in
-  the same cluster without exception. Fast, but may merge distinct families through
-  transitive connections.
-- **Greedy**: Familiar centroid-based approach similar to CD-HIT. Works well at
-  high identity thresholds (t >= 0.7) where clusters are dense.
+- **Leiden** looks for densely connected communities.
+- **Refined connected components** can separate tight groups in large components.
+- **Connected components** keep every detected link inside a cluster, including
+  transitive chains across families.
+- **Greedy** starts with high-degree members and claims unassigned neighbors.
 
-|
 
 Tutorial 5: CD-HIT-compatible output
 -------------------------------------
@@ -137,17 +130,19 @@ If your downstream pipeline expects CD-HIT-format ``.clstr`` files, use the
 This produces output in the standard CD-HIT cluster format for compatibility
 with existing workflows.
 
-|
 
 Tutorial 6: Choosing representative sequences
 ----------------------------------------------
 
-ClustKIT offers three strategies for selecting representative sequences from
+ClustKIT offers four strategies for selecting representative sequences from
 each cluster:
 
 .. code-block:: shell
 
-	# Longest sequence (default)
+	# Median length (default): the member closest to the cluster's median length
+	clustkit -i proteins.fasta -o results/ --representative median
+
+	# Longest sequence (CD-HIT and VSEARCH convention)
 	clustkit -i proteins.fasta -o results/ --representative longest
 
 	# Centroid (highest average similarity to cluster members)
@@ -156,10 +151,9 @@ each cluster:
 	# Most connected (most edges in the similarity graph)
 	clustkit -i proteins.fasta -o results/ --representative most_connected
 
-The ``longest`` strategy is the default and matches the behavior of CD-HIT and
-VSEARCH. The ``centroid`` strategy may be preferred when the representative
-should be maximally similar to all cluster members. The ``most_connected``
-strategy selects the sequence with the most pairwise relationships above
-threshold.
-
-^^^^^
+The default ``median`` strategy favors the longer length when two lengths
+are equally close to the median. At 70% identity and above the indexed
+CPU engine first restricts the choice to verified centers. For instance,
+if A matches B and B matches C but A fails with C, only B can represent
+a cluster containing all three. Other strategies use the configurable
+pipeline and can also change cluster membership.
