@@ -4,7 +4,7 @@
 Change log
 ==========
 
-**Unreleased**
+**0.2.0**
 
 - Added an optional C++17 and OpenMP engine for the default balanced CPU
   command at thresholds from 0.30 through 1.0. It searches one index across

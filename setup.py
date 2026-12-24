@@ -1,5 +1,5 @@
 from os import path
-from setuptools import setup, find_packages
+from setuptools import Extension, find_packages, setup
 
 here = path.abspath(path.dirname(__file__))
 
@@ -50,13 +50,26 @@ EXTRAS = {
 
 setup(
     name="clustkit",
-    description="Accurate protein sequence clustering via LSH, Smith-Waterman alignment, and Leiden community detection",
+    description="Protein sequence clustering with indexed search, Smith-Waterman alignment and representative selection",
     long_description=long_description,
     long_description_content_type="text/markdown",
     author="Jacob L. Steenwyk",
     author_email="jlsteenwyk@gmail.com",
     url="https://github.com/JLSteenwyk/ClustKIT",
-    packages=find_packages(),
+    packages=find_packages(include=("clustkit", "clustkit.*")),
+    # Optional so a system without a C++17/OpenMP toolchain keeps the
+    # existing Python and Numba alignment path.
+    ext_modules=[
+        Extension(
+            "clustkit._links",
+            ["clustkit/csrc/links.cpp"],
+            language="c++",
+            define_macros=[("CK_PYEXT", "1")],
+            extra_compile_args=["-O3", "-std=c++17", "-fopenmp"],
+            extra_link_args=["-fopenmp"],
+            optional=True,
+        )
+    ],
     classifiers=CLASSIFIERS,
     entry_points={"console_scripts": ["clustkit = clustkit.cli:app"]},
     version=_read_version(),
@@ -68,5 +81,5 @@ setup(
 
 ## push new version to pypi
 # rm -rf dist
-# python3 setup.py sdist bdist_wheel --universal
+# python3 -m build
 # twine upload dist/* -r pypi

@@ -10,6 +10,7 @@ from clustkit.clustering_mode import (
     COVERAGE_MODES,
     DEFAULT_COVERAGE_MODE,
     DEFAULT_IDENTITY_MODE,
+    DEFAULT_REPRESENTATIVE,
     HIGH_IDENTITY_MIN_COVERAGE,
     IDENTITY_MODES,
     LOW_IDENTITY_MIN_COVERAGE,
@@ -24,6 +25,7 @@ from clustkit.clustering_mode import (
     REFINE_REDUNDANT_IDENTITY,
     REFINE_REMAINDER_MODE,
     REFINE_REMAINDER_MODES,
+    REPRESENTATIVE_METHODS,
 )
 
 app = typer.Typer(
@@ -125,11 +127,12 @@ def main(
     cluster_method: str = typer.Option(
         "auto",
         "--cluster-method",
-        help="Clustering method: 'auto' (default: Leiden below 50%% and at 90%% "
-             "identity and above, 'refined' in between), 'leiden', 'connected', "
-             "'greedy', or 'refined' (connected components, then Leiden inside "
-             "components of more than --refine-min-size members whose parts are "
-             "much tighter than the threshold).",
+        help="Clustering method. With the native CPU index, 'auto' uses weighted Leiden "
+             "below 70%% identity and refines connected components by pair agreement at "
+             "70%% and above. Without the index, 'auto' uses Leiden below 50%% and at "
+             "90%% and above, with cohesion refinement in between. Explicit 'leiden', "
+             "'connected', 'greedy' and 'refined' use the standard search. "
+             "See run_info.json for the selected method.",
     ),
     refine_min_size: int = typer.Option(
         REFINE_MIN_COMPONENT_SIZE,
@@ -187,9 +190,12 @@ def main(
              "(default: 0.9).",
     ),
     representative: str = typer.Option(
-        "longest",
+        DEFAULT_REPRESENTATIVE,
         "--representative",
-        help="Representative selection: 'longest', 'centroid', or 'most_connected'.",
+        help="Representative selection: 'median' (member whose length is closest to the "
+             "cluster median, preferring longer ties and requiring an edge to each "
+             "other member under pair agreement), 'longest' (CD-HIT "
+             "convention), 'centroid', or 'most_connected' (default: median).",
     ),
     device: str = typer.Option(
         "cpu",
@@ -256,6 +262,10 @@ def main(
     if refine_remainder_mode not in REFINE_REMAINDER_MODES:
         raise typer.BadParameter(
             f"--refine-remainder-mode must be one of {', '.join(REFINE_REMAINDER_MODES)}."
+        )
+    if representative not in REPRESENTATIVE_METHODS:
+        raise typer.BadParameter(
+            f"--representative must be one of {', '.join(REPRESENTATIVE_METHODS)}."
         )
     if not 0.0 <= refine_redundant_fraction <= 1.0 or not 0.0 < refine_redundant_identity <= 1.0:
         raise typer.BadParameter(

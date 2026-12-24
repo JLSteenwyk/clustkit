@@ -193,3 +193,34 @@ def test_cli_refinement_options(tmp_path):
     assert good_mode.exit_code == 0, good_mode.output
     params = json.loads((tmp_path / "o6" / "run_info.json").read_text())["parameters"]
     assert params["refine_remainder_mode"] == "leiden" and params["refine_redundant_fraction"] == "0.3"
+
+
+def test_cli_representative_default_and_options(tmp_path):
+    import json
+
+    from typer.testing import CliRunner
+
+    from clustkit.cli import app
+
+    fasta = tmp_path / "in.fasta"
+    fasta.write_text(
+        ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
+        ">b\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQA\n"
+        ">c\nGCDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWY\n"
+    )
+    out = tmp_path / "out"
+    result = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(out), "-t", "0.9"])
+    assert result.exit_code == 0, result.output
+    assert json.loads((out / "run_info.json").read_text())["parameters"]["representative"] == "median"
+
+    result = CliRunner().invoke(
+        app, ["-i", str(fasta), "-o", str(tmp_path / "o2"), "-t", "0.9", "--representative", "longest"]
+    )
+    assert result.exit_code == 0, result.output
+    assert json.loads((tmp_path / "o2" / "run_info.json").read_text())["parameters"]["representative"] == "longest"
+
+    result = CliRunner().invoke(
+        app, ["-i", str(fasta), "-o", str(tmp_path / "o3"), "-t", "0.9", "--representative", "shortest"]
+    )
+    assert result.exit_code != 0
+    assert "--representative" in result.output

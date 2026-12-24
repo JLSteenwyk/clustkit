@@ -13,23 +13,13 @@ Only the surviving (query, target) pairs are passed to banded NW alignment.
 import numpy as np
 from numba import njit, prange, int32, int64, int16, float32
 
+from clustkit.substitution import REDUCED_ALPHA, REDUCED_ALPHA_SIZE
 from clustkit.utils import logger, timer
 
 
 # ──────────────────────────────────────────────────────────────────────────
 # Reduced alphabet for sensitive distant homology detection
 # ──────────────────────────────────────────────────────────────────────────
-
-# Murphy-10-like reduced alphabet (9 groups)
-# ClustKIT encoding: A=0 C=1 D=2 E=3 F=4 G=5 H=6 I=7 K=8 L=9
-#                    M=10 N=11 P=12 Q=13 R=14 S=15 T=16 V=17 W=18 Y=19
-# Groups: {A,G}=0 {C}=1 {D,E,N,Q}=2 {F,W,Y}=3 {H}=4
-#         {I,L,M,V}=5 {K,R}=6 {P}=7 {S,T}=8
-REDUCED_ALPHA = np.array(
-    [0, 1, 2, 2, 3, 0, 4, 5, 6, 5, 5, 2, 7, 2, 6, 8, 8, 5, 3, 3],
-    dtype=np.uint8,
-)
-REDUCED_ALPHA_SIZE = 9
 
 # Dayhoff-6: classic evolutionary grouping (coarser, broader homology)
 # Groups: {A,G,P,S,T}=0 {D,E,N,Q}=1 {H,K,R}=2 {F,W,Y}=3 {I,L,M,V}=4 {C}=5

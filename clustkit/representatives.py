@@ -3,11 +3,13 @@
 import numpy as np
 from scipy import sparse
 
+from clustkit.clustering_mode import DEFAULT_REPRESENTATIVE, REPRESENTATIVE_METHODS
+
 
 def select_representatives(
     cluster_labels: np.ndarray,
     lengths: np.ndarray,
-    method: str = "longest",
+    method: str = DEFAULT_REPRESENTATIVE,
     graph: sparse.csr_matrix | None = None,
 ) -> np.ndarray:
     """Select a representative sequence for each cluster.
@@ -15,14 +17,16 @@ def select_representatives(
     Args:
         cluster_labels: (N,) int32 array of cluster labels.
         lengths: (N,) int32 array of sequence lengths.
-        method: Selection strategy — "longest", "centroid", or "most_connected".
+        method: Selection strategy — "median" (the member whose length is
+            closest to the cluster's median length, ties going to the longer
+            sequence), "longest", "centroid", or "most_connected".
         graph: (N, N) sparse CSR similarity matrix. Required for "centroid"
             and "most_connected" methods.
 
     Returns:
         1D int32 array of representative sequence indices (one per cluster).
     """
-    if method not in ("longest", "centroid", "most_connected"):
+    if method not in REPRESENTATIVE_METHODS:
         raise ValueError(f"Unknown representative selection method: {method}")
 
     if method in ("centroid", "most_connected") and graph is None:
@@ -42,6 +46,18 @@ def select_representatives(
             member_lengths = lengths[members]
             best_local = np.argmax(member_lengths)
             representatives[idx] = members[best_local]
+
+        elif method == "median":
+            # Pick the member whose length is closest to the cluster's median
+            # length: the typical member rather than the longest one, which
+            # is often a fusion, an extended isoform or a multi-domain
+            # outlier.  Ties (an even-sized cluster has two middle members)
+            # go to the longer sequence, then to the lowest index, so a
+            # two-member cluster keeps the longest-sequence behaviour.
+            member_lengths = lengths[members].astype(np.int64)
+            distance = np.abs(member_lengths - np.median(member_lengths))
+            order = np.lexsort((np.arange(len(members)), -member_lengths, distance))
+            representatives[idx] = members[order[0]]
 
         elif method == "centroid":
             # Pick the sequence with the highest average similarity to all

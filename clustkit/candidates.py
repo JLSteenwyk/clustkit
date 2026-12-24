@@ -15,7 +15,6 @@ from clustkit.kmer_index import (
     compute_freq_threshold,
     _batch_score_queries_with_scores,
 )
-from clustkit.lsh import lsh_candidates
 from clustkit.utils import auto_clustering_lsh_params, logger, timer
 
 
@@ -538,6 +537,8 @@ def clustering_candidates(
 
     if sketches is None:
         raise ValueError("LSH candidate strategies require sketches")
+
+    from clustkit.lsh import lsh_candidates
 
     lsh_params = auto_clustering_lsh_params(threshold, sensitivity, k=k_lsh)
     logger.info(

@@ -33,36 +33,28 @@
     </p>
 </p>
 
-ClustKIT is a bioinformatics tool for protein sequence clustering. It combines a diagonal-aware k-mer index for candidate generation, banded Smith-Waterman alignment with BLOSUM62 scoring, coverage-aware edge acceptance, and Leiden community detection to achieve high clustering accuracy at all identity thresholds, including the challenging low-identity regime (30-50%) where greedy heuristic methods lose sensitivity.
+ClustKIT groups protein sequences from FASTA or FASTQ files and writes one representative per cluster. The default CPU engine uses evidence across both proteins to recover distant family members. At 70% identity and above it checks that every member matches its representative.
 
-## Features
+## Choosing a threshold
 
-- **Accurate at low identity**: Smith-Waterman alignment with BLOSUM62 scoring and Leiden graph partitioning produce well-connected clusters, especially at thresholds below 50%
-- **Architecture-aware**: pairs are linked only when the alignment covers most of both sequences (80% below 50% identity, 70% above, by default), so proteins that merely share one domain, and short fragments, do not merge; `--coverage-mode shorter` keeps fragments with their full-length parents
-- **Explicit identity semantics**: identity is identical residues over the shorter sequence (the CD-HIT convention); `--identity-mode alignment` switches to alignment columns (the BLAST/MMseqs2 convention)
-- **Fast**: A k-mer index with diagonal scoring ranks candidates per sequence, and a length-ratio filter removes pairs that cannot satisfy the coverage rule before alignment
-- **Scalable**: C/OpenMP alignment kernel with configurable thread count; optional GPU acceleration via CuPy
-- **Flexible clustering**: Threshold-aware automatic partitioning, Leiden community detection, connected components, or greedy
+| Goal | Suggested command option | How to interpret the result |
+| --- | --- | --- |
+| Recover protein families | `-t 0.3` or `-t 0.5` | Weighted Leiden groups sequences by evidence across the graph. Members can fall below the local identity threshold to each other or to the median-length representative. |
+| Group similar proteins | `-t 0.7` or `-t 0.9` | Each member has a qualifying alignment to the selected representative. Two other members may fail the cutoff with each other. |
+| Keep short fragments with a longer protein | `--coverage-mode shorter` | Switches to the configurable pipeline. One shared region can link otherwise different proteins. |
+
+The first two behaviors require the indexed CPU engine. Check `parameters.protein_engine` in `run_info.json` for `indexed-affine`. See the [clustering guide](https://jlsteenwyk.com/clustkit/advanced/) for the settings that select each pipeline.
 
 ## Installation
 
-```bash
-pip install clustkit
-```
-
-With GPU acceleration (requires CUDA 12.x):
+Use Python 3.10 or newer. Linux x86-64 wheels for CPython 3.10 through 3.14 include the indexed engine. Building it from source requires a C++17 compiler with OpenMP support.
 
 ```bash
-pip install clustkit[gpu]
+python -m pip install clustkit
+python -c 'from clustkit.links import library_path; print(library_path())'
 ```
 
-From source:
-
-```bash
-git clone https://github.com/JLSteenwyk/ClustKIT.git
-cd ClustKIT
-pip install -e ".[dev]"
-```
+The last command prints the native library path. A result of `None` means the optional build was skipped. Check compiler support for `-std=c++17` and `-fopenmp`, then reinstall from source. Without the extension ClustKIT can still run the configurable pipeline. Use `python -m pip install "clustkit[gpu]"` for optional CuPy support with CUDA 12.x.
 
 ## Quick start
 
@@ -70,7 +62,7 @@ pip install -e ".[dev]"
 # Cluster proteins at 50% identity using 8 threads
 clustkit -i proteins.fasta -o output/ -t 0.5 --threads 8
 
-# Use connected components instead of Leiden
+# Use the configurable pipeline with connected components
 clustkit -i proteins.fasta -o output/ -t 0.7 --cluster-method connected --threads 4
 
 # Fragment-tolerant clustering: require coverage of the shorter sequence only
@@ -80,22 +72,22 @@ clustkit -i proteins.fasta -o output/ -t 0.9 --coverage-mode shorter --threads 4
 clustkit -i proteins.fasta -o output/ -t 0.3 --device 0 --threads 8
 ```
 
-Output files:
+Look for these files in the output directory.
 - `output/clusters.tsv` — Cluster assignments (sequence_id, cluster_id, is_representative)
 - `output/representatives.fasta` — Representative sequences
-- `output/run_info.json` — Run parameters and statistics
+- `output/run_info.json` — Run settings and statistics. Check `parameters.protein_engine` for `indexed-affine` and `parameters.partition` for `leiden` or `agreement`.
 - `output/cluster_size_distribution.png` — Size distribution plot (with `--plot`)
 
 ## Pipeline overview
 
-ClustKIT clusters sequences through six phases:
+The indexed engine runs on the CPU at thresholds from 0.30 through 1.0 with the default `balanced`, `align`, `auto` and `median` settings. It requires two or more nonempty proteins, at most 32,768 residues per sequence and fewer than 2,147,483,647 total residues.
 
-1. **Read** — Parse FASTA/FASTQ, integer-encode sequences
-2. **Index** — Build a k-mer index over all sequences (exact 5-mers at ≥70% identity, reduced-alphabet 5-mers at 50–70%, reduced-alphabet 4-mers below 50%)
-3. **Candidates** — Rank targets per sequence by diagonal-consistent shared k-mers, keeping the best 256 plus, at ≥50% identity, any further target with strong k-mer evidence (up to 1024) so dense families are not truncated; compare short sequences exhaustively against length-compatible sequences
-4. **Align** — Banded Smith-Waterman with BLOSUM62 scoring and affine gap penalties; accept pairs whose identity (identical residues / shorter length) reaches the threshold, whose alignment spans ≥80% (below 50% identity) or ≥70% (otherwise) of both sequences, and that score ≥20 bits when the shorter sequence is under 60 residues
-5. **Graph** — Sparse similarity graph construction
-6. **Cluster** — Threshold-aware partitioning: Leiden community detection below 50% and at ≥90% identity; in between, connected components refined with Leiden only where a component of more than 100 members contains groups much tighter than the threshold, with individually tight groups peeled from loose components, redundant components (many near-identical members) split along their groups, and large parts re-examined (or an explicit method)
+1. **Find candidate pairs.** Sort by sequence length and residues, combine eligible exact copies, then search a word index of the full collection. Short or sparsely linked proteins get extra comparisons. This bounded search can miss eligible pairs.
+2. **Check alignments.** Score proposals with unbanded Smith–Waterman, BLOSUM62 and affine gaps (open 11, extend 1). Direct matches require at least the requested number of identities divided by the shorter length, alignment spans covering 80% of both proteins below 0.50 or 70% otherwise, and at least 20 bits if the shorter protein has fewer than 60 residues.
+3. **Group proteins.** Below 0.70 the engine checks terminal support, composition and conflicting partial matches. It can accept a near miss if an end-to-end alignment meets the identity and overlap tests. This reduces shared-domain errors without eliminating them. From 0.70 it uses only direct matches and chooses a representative with verified links to every member.
+4. **Write results.** Restore all input records. Among identical copies the representative ID can depend on input order.
+
+Explicit GPU or `--device auto` selection, manual clustering methods, other representative strategies, alternative identity or coverage rules, refinement overrides, and inputs outside the index limits use the configurable pipeline. That path has its own search and partition rules. Switching a setting can therefore change both membership and representative sequences. The indexed engine keeps one collection at 50,000 and 100,000 sequences, where the configurable path can switch to cascades or blocks.
 
 ## CLI reference
 
@@ -126,12 +118,12 @@ clustkit   Cluster sequences by identity threshold
 | `--identity-mode` | Identity denominator: the `shorter` sequence (CD-HIT) or `alignment` columns (BLAST/MMseqs2) | `shorter` |
 | `--min-coverage` | Minimum fraction of sequence length the alignment must span (0 disables) | 0.8 below 50% identity, 0.7 otherwise |
 | `--coverage-mode` | Apply `--min-coverage` to `both` sequences or the `shorter` one only | `both` |
-| `--borderline-refinement` | Recover and globally confirm borderline alignment pairs | off |
-| `--clustering-mode` | Presets: `balanced`, `accurate`, or `fast` (candidates per sequence and short-sequence exhaustive floor) | `balanced` |
+| `--borderline-refinement` | Use the configurable pipeline's global recheck. The indexed engine has a separate near-miss test below 0.70. | off |
+| `--clustering-mode` | `balanced`, `accurate` or `fast`. The latter two use the configurable pipeline. | `balanced` |
 | `--sensitivity` | LSH sensitivity for `--alignment kmer`: `low`, `medium`, `high` | per mode |
 | `--sketch-size` | MinHash sketch size for `--alignment kmer` | 128 |
 | `-k, --kmer-size` | K-mer size for sketching (`--alignment kmer`) | 5 |
-| `--representative` | `longest`, `centroid`, or `most_connected` | `longest` |
+| `--representative` | `median` (nearest median length, restricted to verified centers at high identity), `longest`, `centroid` or `most_connected` | `median` |
 | `--format` | Output format: `tsv` or `cdhit` | `tsv` |
 | `--plot` | Generate cluster size distribution plot | off |
 
@@ -158,4 +150,4 @@ clustkit   Cluster sequences by identity threshold
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE) for details.

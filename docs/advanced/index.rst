@@ -6,9 +6,9 @@ Clustering options
 
 .. note::
 
-   The indexed CPU engine is under development. The public main branch
-   and PyPI release 0.1.2 use the configurable pipeline. Instructions
-   specific to the indexed engine require a development build.
+   ClustKIT 0.2.0 includes the indexed CPU engine in Linux x86-64 wheels
+   for CPython 3.10 through 3.14. Other platforms may require a source
+   build with C++17 and OpenMP. Check ``run_info.json`` for ``indexed-affine``.
 
 The default command can use the indexed CPU engine or the configurable
 pipeline. Both accept the same input and write the same output formats.

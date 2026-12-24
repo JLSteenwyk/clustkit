@@ -192,3 +192,51 @@ class TestUnknownMethod:
         lengths = np.array([10], dtype=np.int32)
         with pytest.raises(ValueError, match="Unknown representative selection method"):
             select_representatives(labels, lengths, method="invalid")
+
+
+# ---------------------------------------------------------------------------
+# Tests for "median" (default): closest to the cluster's median length
+# ---------------------------------------------------------------------------
+class TestMedianRepresentative:
+    def test_median_is_the_default(self):
+        labels = np.array([0, 0, 0], dtype=np.int32)
+        lengths = np.array([100, 300, 120], dtype=np.int32)
+        assert select_representatives(labels, lengths)[0] == 2
+        assert select_representatives(labels, lengths, method="median")[0] == 2
+        # the longest member (an outlier) is no longer chosen by default
+        assert select_representatives(labels, lengths, method="longest")[0] == 1
+
+    def test_odd_cluster_picks_the_middle_length(self):
+        labels = np.zeros(5, dtype=np.int32)
+        lengths = np.array([900, 100, 110, 300, 120], dtype=np.int32)
+        reps = select_representatives(labels, lengths, method="median")
+        assert reps[0] == 4  # 120 is the median length
+
+    def test_even_cluster_ties_go_to_the_longer_middle_member(self):
+        labels = np.zeros(4, dtype=np.int32)
+        lengths = np.array([200, 210, 205, 400], dtype=np.int32)
+        reps = select_representatives(labels, lengths, method="median")
+        # median is 207.5; 205 and 210 are equally close, the longer wins
+        assert reps[0] == 1
+
+    def test_two_member_cluster_matches_longest(self):
+        labels = np.array([0, 0, 1, 1], dtype=np.int32)
+        lengths = np.array([50, 80, 70, 60], dtype=np.int32)
+        reps = select_representatives(labels, lengths, method="median")
+        assert list(reps) == [1, 2]
+        assert list(reps) == list(select_representatives(labels, lengths, method="longest"))
+
+    def test_equal_lengths_fall_back_to_lowest_index(self):
+        labels = np.zeros(3, dtype=np.int32)
+        lengths = np.array([100, 100, 100], dtype=np.int32)
+        assert select_representatives(labels, lengths, method="median")[0] == 0
+
+    def test_singletons_and_no_graph_needed(self):
+        labels = np.array([0, 1, 2, 2, 2], dtype=np.int32)
+        lengths = np.array([10, 20, 31, 30, 29], dtype=np.int32)
+        reps = select_representatives(labels, lengths, method="median", graph=None)
+        assert list(reps) == [0, 1, 3]
+
+    def test_unknown_method_still_rejected(self):
+        with pytest.raises(ValueError):
+            select_representatives(np.zeros(2, dtype=np.int32), np.array([1, 2]), method="shortest")

@@ -77,6 +77,14 @@ def resolve_min_coverage(threshold: float, requested: float | None = None) -> fl
     return LOW_IDENTITY_MIN_COVERAGE
 
 
+# Representative selection. "median" picks the member whose length is closest
+# to the cluster's median length (ties to the longer sequence): the typical
+# member. "longest" (the CD-HIT convention) picks the longest member, which in
+# clusters mixing domain architectures is the one carrying an extra domain.
+REPRESENTATIVE_METHODS = ("median", "longest", "centroid", "most_connected")
+DEFAULT_REPRESENTATIVE = "median"
+
+
 def resolve_clustering_mode(
     clustering_mode: str,
     threshold: float,

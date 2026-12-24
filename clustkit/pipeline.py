@@ -5,7 +5,6 @@ import os
 import time
 from pathlib import Path
 
-import numba
 import numpy as np
 
 from clustkit.io import (
@@ -14,16 +13,6 @@ from clustkit.io import (
     write_clusters_tsv,
     write_representatives_fasta,
 )
-from clustkit.candidates import (
-    KMER_EXTENDED_CANDIDATES,
-    KMER_EXTENSION_MIN_HITS,
-    KMER_FREQ_PERCENTILE,
-    KMER_MAX_CANDIDATES,
-    clustering_candidates,
-    kmer_candidate_profile,
-)
-from clustkit.sketch import compute_sketches
-from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
 from clustkit.graph import build_similarity_graph, prune_bridge_edges
 from clustkit.cluster import cluster_sequences, resolve_cluster_method
 from clustkit.clustering_mode import (
@@ -74,8 +63,17 @@ def _should_cascade(config, threshold, n_sequences):
     return threshold <= 0.5 and n_sequences >= 50000
 
 
+def clustering_candidates(*args, **kwargs):
+    """Keep the pipeline entry point while deferring the JIT index import."""
+    from clustkit.candidates import clustering_candidates as generate
+
+    return generate(*args, **kwargs)
+
+
 def _candidate_settings(config, threshold, alignment_mode):
     """Resolve candidate-generation strategy and k-mer index parameters."""
+    from clustkit.candidates import KMER_FREQ_PERCENTILE, KMER_MAX_CANDIDATES
+
     strategy = config.get("candidate_strategy")
     if strategy is None:
         strategy = "kmer" if alignment_mode == "align" and config.get("mode", "protein") == "protein" else "lsh"
@@ -111,6 +109,9 @@ def _run_single_round(dataset, config, threshold, cluster_method, round_label=""
 
     Returns (labels, rep_indices) where rep_indices are local to this dataset.
     """
+    from clustkit.sketch import compute_sketches
+    from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
+
     n = dataset.num_sequences
     mode = config["mode"]
     k = config["kmer_size"]
@@ -263,6 +264,8 @@ def run_cascaded_pipeline(config: dict):
     at each step. Only the final round uses the user's chosen cluster method.
     """
     start_time = time.perf_counter()
+
+    import numba
 
     n_threads = config["threads"]
     numba.set_num_threads(n_threads)
@@ -487,6 +490,8 @@ def run_block_cascaded_pipeline(config: dict):
     import gc
     start_time = time.perf_counter()
 
+    import numba
+
     n_threads = config["threads"]
     numba.set_num_threads(n_threads)
     os.environ["OMP_NUM_THREADS"] = str(n_threads)
@@ -598,17 +603,26 @@ def run_block_cascaded_pipeline(config: dict):
 def run_pipeline(config: dict):
     """Execute the full ClustKIT clustering pipeline.
 
-    Automatically uses block-based or cascaded clustering for large datasets.
+    Use the native index for supported CPU defaults. The standard search
+    can switch to cascades or blocks for large inputs.
 
     Args:
         config: Dictionary of configuration parameters from the CLI.
     """
     start_time = time.perf_counter()
 
-    # Configure Numba and OpenMP thread count to match user request
     n_threads = config["threads"]
-    numba.set_num_threads(n_threads)
     os.environ["OMP_NUM_THREADS"] = str(n_threads)
+    from clustkit.adaptive import run_balanced
+
+    if run_balanced(config, start_time, _write_outputs):
+        return
+
+    import numba
+    from clustkit.sketch import compute_sketches
+    from clustkit.pairwise import compute_pairwise_alignment, compute_pairwise_jaccard
+
+    numba.set_num_threads(n_threads)
     logger.info(f"Numba threads: {numba.get_num_threads()}")
 
     # Quick count sequences to decide on strategy
@@ -901,7 +915,19 @@ def _write_outputs(
             parameters.setdefault("short_min_bits", str(SHORT_SEQUENCE_MIN_BITS))
             parameters.setdefault("short_bits_length", str(SHORT_SEQUENCE_BITS_LENGTH))
         resolved_method = resolve_cluster_method(config["cluster_method"], config["threshold"])
-        if config.get("alignment", "align") == "align" and config.get("mode", "protein") == "protein":
+        if (
+            "protein_engine" not in config
+            and config.get("alignment", "align") == "align"
+            and config.get("mode", "protein") == "protein"
+        ):
+            from clustkit.candidates import (
+                KMER_EXTENDED_CANDIDATES,
+                KMER_EXTENSION_MIN_HITS,
+                KMER_FREQ_PERCENTILE,
+                KMER_MAX_CANDIDATES,
+                kmer_candidate_profile,
+            )
+
             cm = config.get("clustering_mode", "balanced")
             parameters.setdefault("kmer_max_cands", str(KMER_MAX_CANDIDATES.get(cm, 256)))
             profile_ext = kmer_candidate_profile(config["threshold"])[4]
@@ -915,6 +941,10 @@ def _write_outputs(
                     else str(KMER_EXTENDED_CANDIDATES.get(cm, 256))
                 )
             parameters.setdefault("kmer_freq_percentile", str(KMER_FREQ_PERCENTILE))
+        if "protein_engine" in config:
+            # The agreement partition refines threshold-connected components.
+            # Preserve the broad method name and expose the algorithm separately.
+            resolved_method = "refined" if config["partition"] == "agreement" else "leiden"
         parameters["cluster_method_resolved"] = resolved_method
         if resolved_method == "refined":
             parameters.setdefault("refine_min_size", str(REFINE_MIN_COMPONENT_SIZE))

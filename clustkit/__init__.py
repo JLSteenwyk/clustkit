@@ -1,3 +1,3 @@
-"""ClustKIT: GPU-accelerated sequence clustering for bioinformatics."""
+"""ClustKIT: protein sequence clustering."""
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"

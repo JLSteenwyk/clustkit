@@ -1,7 +1,5 @@
 """Phase 5: Clustering — Leiden community detection, connected components, or greedy."""
 
-import igraph as ig
-import leidenalg
 import numpy as np
 from scipy import sparse
 
@@ -34,22 +32,24 @@ def _leiden_clustering(
         (N,) int32 array of cluster labels.
     """
 
+    import igraph as ig
+    import leidenalg
+
     n = graph.shape[0]
 
     # Ensure the graph is symmetric and extract upper triangle to avoid duplicate edges
     sym = sparse.triu(graph, format="coo")
 
-    # Build igraph Graph from edge list and weights
-    edges = list(zip(sym.row.tolist(), sym.col.tolist()))
-    weights = sym.data.tolist()
-
-    g = ig.Graph(n=n, edges=edges, directed=False)
-    g.es["weight"] = weights
+    # Keep endpoints and weights in flat arrays. A list of Python tuples
+    # adds several objects per edge on dense similarity graphs.
+    endpoints = np.column_stack((sym.row,sym.col)).astype(np.int64,copy=False)
+    g = ig.Graph(n=n, edges=endpoints, directed=False)
+    del endpoints
 
     partition = leidenalg.find_partition(
         g,
         leidenalg.RBConfigurationVertexPartition,
-        weights="weight",
+        weights=sym.data.astype(np.float64,copy=False),
         resolution_parameter=resolution,
         seed=seed,
     )
