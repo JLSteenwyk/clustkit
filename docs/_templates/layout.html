@@ -1,5 +1,32 @@
 {# Mobile navigation adapted from ClipKIT. See the MIT license in _static/custom.css. #}
 {% extends "!layout.html" %}
+{% block htmltitle %}
+{% if heading %}<title>{{ heading|e }}</title>{% else %}{{ super() }}{% endif %}
+{% endblock %}
+
+{% block extrahead %}
+{{ super() }}
+<link rel="sitemap" type="application/xml" href="{{ pathto('sitemap.xml', 1) }}">
+<link rel="help" type="text/plain" href="{{ pathto('llms.txt', 1) }}" title="ClustKIT documentation index">
+{% if structured %}
+<meta name="description" content="{{ summary|e }}">
+<meta property="og:title" content="{{ heading|e }}">
+<meta property="og:description" content="{{ summary|e }}">
+<meta property="og:site_name" content="{{ project|e }}">
+<meta property="og:url" content="{{ pageurl|e }}">
+<meta property="og:type" content="{{ 'website' if pagename == master_doc else 'article' }}">
+<meta property="og:image" content="{{ social_image|e }}">
+<meta property="og:image:alt" content="ClustKIT logo">
+<meta name="twitter:card" content="summary">
+{% if pagename == master_doc %}
+<link rel="describedby" type="application/ld+json" href="software.jsonld">
+{% endif %}
+<script type="application/ld+json">{{ structured | tojson }}</script>
+{% elif pagename in ('search', 'genindex') %}
+<meta name="robots" content="noindex,follow">
+{% endif %}
+{% endblock %}
+
 {% block mobile_nav %}
 <button class="docs-menu-toggle" type="button" data-toggle="wy-nav-top"
         aria-label="Toggle documentation navigation" aria-expanded="false"

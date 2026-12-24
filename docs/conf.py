@@ -2,12 +2,16 @@
 #
 # Configuration file for the Sphinx documentation builder.
 
-import os
+from pathlib import Path
+from runpy import run_path
 import sys
 
 # -- Path setup --------------------------------------------------------------
 
-sys.path.append(os.path.abspath("./_ext"))
+docs = Path(__file__).resolve().parent
+sys.path.insert(0, str(docs))
+import discovery
+
 
 # -- Project information -----------------------------------------------------
 
@@ -17,7 +21,10 @@ author = "Jacob L. Steenwyk <jlsteenwyk@gmail.com>"
 
 # -- General configuration ---------------------------------------------------
 
-extensions = ["sphinx.ext.githubpages"]
+extensions = ["sphinx.ext.githubpages", "discovery"]
+release = run_path(str(docs.parent / "clustkit" / "__init__.py"))["__version__"]
+html_baseurl = discovery.BASE
+html_title = "ClustKIT documentation"
 
 templates_path = ["_templates"]
 
