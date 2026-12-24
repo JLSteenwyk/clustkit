@@ -140,9 +140,9 @@
 <h1>Installation and first run<a class="headerlink" href="#installation-and-first-run" title="Link to this heading"></a></h1>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The indexed CPU engine is under development. The public main branch
-and PyPI release 0.1.2 use the configurable pipeline. Instructions
-specific to the indexed engine require a development build.</p>
+<p>ClustKIT 0.2.0 includes the indexed CPU engine in Linux x86-64 wheels
+for CPython 3.10 through 3.14. Other platforms may require a source
+build with C++17 and OpenMP. Check <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> for <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code>.</p>
 </div>
 <section id="install-from-pypi">
 <h2>Install from PyPI<a class="headerlink" href="#install-from-pypi" title="Link to this heading"></a></h2>
@@ -187,8 +187,7 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </pre></div>
 </div>
 <p>The indexed CPU engine described in <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> requires a
-checkout containing the optional extension and a C++17 compiler with OpenMP
-support. Published versions may differ. Installation can succeed even if
+C++17 compiler with OpenMP support when built from source. Installation can succeed even if
 the extension is skipped. After running the example, check that
 <code class="docutils literal notranslate"><span class="pre">parameters.protein_engine</span></code> in <code class="docutils literal notranslate"><span class="pre">results/run_info.json</span></code> is <code class="docutils literal notranslate"><span class="pre">indexed-affine</span></code>
 to confirm that the indexed engine ran.</p>

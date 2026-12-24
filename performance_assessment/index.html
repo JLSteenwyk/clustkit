@@ -62,6 +62,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Performance assessment</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#protein-family-recovery-and-speedup">Protein family recovery and speedup</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#indexed-cpu-engine">Indexed CPU engine</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#reproduce-the-benchmark-environment">Reproduce the benchmark environment</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../frequently_asked_questions/index.html">Frequently asked questions</a></li>
@@ -153,12 +154,27 @@ as the number of CPU threads increases.</p>
 </section>
 <section id="indexed-cpu-engine">
 <h2>Indexed CPU engine<a class="headerlink" href="#indexed-cpu-engine" title="Link to this heading"></a></h2>
-<p>The development version uses unbanded Smith–Waterman alignments.
+<p>The indexed engine in ClustKIT 0.2.0 uses unbanded Smith–Waterman alignments.
 Below 70% identity it combines evidence from sequence ends with weighted
 Leiden clustering. At 70% and above it verifies each member against its
 representative.</p>
-<p>The indexed engine is under development. Check the engine in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> before comparing
+<p>Check the engine in <code class="docutils literal notranslate"><span class="pre">run_info.json</span></code> before comparing
 runs. See <a class="reference internal" href="../advanced/index.html"><span class="doc">Clustering options</span></a> for the settings that select each pipeline.</p>
+</section>
+<section id="reproduce-the-benchmark-environment">
+<h2>Reproduce the benchmark environment<a class="headerlink" href="#reproduce-the-benchmark-environment" title="Link to this heading"></a></h2>
+<p>The benchmark used a development snapshot labeled <code class="docutils literal notranslate"><span class="pre">0.1.2</span></code>. Its indexed
+engine first shipped in ClustKIT 0.2.0. To use the same versions of the
+graph libraries on Linux x86-64 with CPython 3.10, run</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">clustkit</span><span class="o">==</span><span class="m">0</span>.2.0<span class="w"> </span><span class="nv">leidenalg</span><span class="o">==</span><span class="m">0</span>.11.0<span class="w"> </span><span class="nv">igraph</span><span class="o">==</span><span class="m">1</span>.0.0
+</pre></div>
+</div>
+<p>The benchmark snapshot fingerprint was
+<code class="docutils literal notranslate"><span class="pre">b70daa5d0ad8b43fe13a14b5f627311f35202a26c00aac7aa584cb503a30b723</span></code>.
+It includes compiled files and predates the version update. The release
+uses the same clustering source. On eight historical control runs,
+Leidenalg 0.12.0 changed some cluster numbers while preserving membership
+and representative sequences.</p>
 </section>
 </section>
 

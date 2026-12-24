@@ -34,7 +34,7 @@ At 90% identity, the six proteins form three clusters. Open
 ``seq4`` and ``seq5`` together, and ``seq6`` on its own.
 
 See the :doc:`installation guide <getting_started/index>` for virtual
-environments, GPU support, and the indexed CPU engine in the development version.
+environments, GPU support, and the indexed CPU engine in ClustKIT 0.2.0.
 
 Explore the docs
 ----------------
