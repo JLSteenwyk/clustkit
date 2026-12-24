@@ -396,6 +396,7 @@ saved as ``cluster_size_distribution.png`` in the output directory.
 	clustkit -i proteins.fasta -o output/ -t 0.5 --threads 8 --plot
 
 .. image:: /_static/img/cluster_size_distribution.png
+   :alt: Two plots of ClustKIT output for 22,343 sequences in 7,571 clusters. A histogram shows that 66% of clusters hold one sequence, and a line shows sequence coverage falling as the minimum cluster size rises.
    :width: 100%
    :align: center
 
