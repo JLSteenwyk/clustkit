@@ -623,7 +623,8 @@ The `--device` option enables GPU-accelerated Smith-Waterman alignment using CuP
 This requires the `clustkit[gpu]` installation.
 
 - `cpu` – CPU only (default)
-- `auto` – Benchmark a sample to pick the fastest device
+- `auto` – Time a sample of alignments on the CPU and GPU to choose a device.
+  Sketching, LSH and k-mer similarity run on the CPU in this mode.
 - `0`, `1`, … – Specific GPU device ID
 
 ```shell

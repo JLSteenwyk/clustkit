@@ -422,7 +422,8 @@ global support.</p>
 This requires the <code class="docutils literal notranslate"><span class="pre">clustkit[gpu]</span></code> installation.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">cpu</span></code> – CPU only (default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – Benchmark a sample to pick the fastest device</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> – Time a sample of alignments on the CPU and GPU to choose a device.
+Sketching, LSH and k-mer similarity run on the CPU in this mode.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span></code>, … – Specific GPU device ID</p></li>
 </ul>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="c1"># Use first GPU</span>
