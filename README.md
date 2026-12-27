@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml"><img src="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml/badge.svg?branch=main" alt="Documentation build"></a>
   <a href="https://pypi.org/project/clustkit/"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/pypi.svg" alt="ClustKIT on PyPI"></a>
-  <a href="https://pypi.org/project/clustkit/#files"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/python.svg" alt="Tested with Python 3.10 through 3.14"></a>
+  <a href="https://pypi.org/project/clustkit/#files"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/python.svg?v=2" alt="Supported Python versions: 3.10, 3.11, 3.12, 3.13, and 3.14"></a>
   <a href="https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a>
   <a href="https://pepy.tech/projects/clustkit"><img src="https://static.pepy.tech/personalized-badge/clustkit?period=total&amp;units=international_system&amp;left_color=grey&amp;right_color=blue&amp;left_text=PyPi%20Downloads" alt="Total PyPI downloads"></a>
   <a href="https://bsky.app/profile/jlsteenwyk.bsky.social"><img src="https://img.shields.io/badge/Bluesky-0285FF?logo=bluesky&amp;logoColor=fff" alt="Bluesky"></a>
