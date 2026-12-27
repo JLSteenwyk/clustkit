@@ -628,7 +628,8 @@ def clustering_candidates(
                 )
             )
 
-    union_packed = np.unique(np.concatenate([arr for arr in packed_arrays if len(arr) > 0]))
+    # Always include the base array, even when no strategy found a pair.
+    union_packed = np.unique(np.concatenate(packed_arrays))
     augmented_pairs = _unpack_upper_triangle(union_packed, dataset.num_sequences)
     logger.info(
         f"  Hybrid candidate union: {len(base_pairs)} -> {len(augmented_pairs)} pairs"

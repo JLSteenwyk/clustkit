@@ -11,7 +11,7 @@ Only the surviving (query, target) pairs are passed to banded NW alignment.
 """
 
 import numpy as np
-from numba import njit, prange, int32, int64, int16, float32
+from numba import get_num_threads, njit, prange, int32, int64, int16, float32
 
 from clustkit.substitution import REDUCED_ALPHA, REDUCED_ALPHA_SIZE
 from clustkit.utils import logger, timer
@@ -1470,6 +1470,20 @@ def ml_prefilter_candidates(
 # High-level search function
 # ──────────────────────────────────────────────────────────────────────────
 
+def _merge_candidates(pairs, packed_batches, num_targets, diagonals):
+    """Deduplicate seeds and carry C alignment hints with their original pairs."""
+    keys = pairs[:, 0].astype(np.int64) * num_targets + pairs[:, 1]
+    union = np.unique(np.concatenate([keys, *packed_batches]))
+    merged = np.empty((len(union), 2), dtype=np.int32)
+    merged[:, 0] = union // num_targets
+    merged[:, 1] = union % num_targets
+    if diagonals is None:
+        return merged, None
+    hints = np.zeros(len(union), dtype=np.int32)
+    hints[np.searchsorted(union, keys)] = diagonals
+    return merged, hints
+
+
 def search_kmer_index(
     db_index,
     query_dataset,
@@ -1713,14 +1727,6 @@ def search_kmer_index(
         f"(avg {total_cands / max(nq, 1):.1f}/query)"
     )
 
-    if total_cands == 0:
-        return SearchResults(
-            hits=[[] for _ in range(nq)],
-            num_queries=nq, num_targets=nd,
-            num_candidates=0, num_aligned=0,
-            runtime_seconds=time.perf_counter() - start_time,
-        )
-
     candidate_pairs = np.empty((total_cands, 2), dtype=np.int32)
     # Track diagonal hints when C scoring provides them
     candidate_diags = None
@@ -1887,25 +1893,11 @@ def search_kmer_index(
 
         # Union all candidate sets (standard + all reduced)
         if all_red_packed:
-            std_packed = (
-                candidate_pairs[:, 0].astype(np.int64) * nd
-                + candidate_pairs[:, 1].astype(np.int64)
-            )
-            all_packed_arrays = [std_packed] + all_red_packed
-            union_packed = np.unique(np.concatenate(all_packed_arrays))
             n_before = len(candidate_pairs)
-            candidate_pairs = np.empty(
-                (len(union_packed), 2), dtype=np.int32
+            candidate_pairs, candidate_diags = _merge_candidates(
+                candidate_pairs, all_red_packed, nd, candidate_diags
             )
-            candidate_pairs[:, 0] = (union_packed // nd).astype(np.int32)
-            candidate_pairs[:, 1] = (union_packed % nd).astype(np.int32)
             total_cands = len(candidate_pairs)
-            # Rebuild diag hints: searchsorted maps old → new positions
-            if candidate_diags is not None:
-                new_diags = np.zeros(total_cands, dtype=np.int32)
-                positions = np.searchsorted(union_packed, std_packed)
-                new_diags[positions] = candidate_diags[:n_before]
-                candidate_diags = new_diags
             logger.info(
                 f"  Reduced alphabet union: {total_cands} total "
                 f"(was {n_before} from standard index)"
@@ -1990,22 +1982,10 @@ def search_kmer_index(
                         )
 
         if extra_packed:
-            std_packed = (
-                candidate_pairs[:, 0].astype(np.int64) * nd
-                + candidate_pairs[:, 1].astype(np.int64)
-            )
-            all_arrays = [std_packed] + extra_packed
-            union_packed = np.unique(np.concatenate(all_arrays))
             n_before = len(candidate_pairs)
-            candidate_pairs = np.empty(
-                (len(union_packed), 2), dtype=np.int32
+            candidate_pairs, candidate_diags = _merge_candidates(
+                candidate_pairs, extra_packed, nd, candidate_diags
             )
-            candidate_pairs[:, 0] = (
-                union_packed // nd
-            ).astype(np.int32)
-            candidate_pairs[:, 1] = (
-                union_packed % nd
-            ).astype(np.int32)
             total_cands = len(candidate_pairs)
             logger.info(
                 f"  Extra alphabet union: {total_cands} total "
@@ -2027,14 +2007,14 @@ def search_kmer_index(
                         and _prebuilt_sp in db_index.reduced_indices):
                     sp_data = db_index.reduced_indices[_prebuilt_sp]
                     sp_off, sp_ent, sp_freq = sp_data[:3]
-                    sp_seed_off, sp_weight, sp_span = sp_data[3:]
+                    sp_seed_off, sp_weight, sp_span = sp_data[3:6]
                     logger.info(
                         f"  Using pre-built spaced seed index ({pattern})"
                     )
                 elif hasattr(db_index, _sp_cache):
                     sp_data = getattr(db_index, _sp_cache)
                     sp_off, sp_ent, sp_freq = sp_data[:3]
-                    sp_seed_off, sp_weight, sp_span = sp_data[3:]
+                    sp_seed_off, sp_weight, sp_span = sp_data[3:6]
                     logger.info(
                         f"  Using cached spaced seed index ({pattern})"
                     )
@@ -2126,28 +2106,24 @@ def search_kmer_index(
 
         # Union spaced seed candidates with existing
         if spaced_packed:
-            std_packed = (
-                candidate_pairs[:, 0].astype(np.int64) * nd
-                + candidate_pairs[:, 1].astype(np.int64)
-            )
-            all_arrays = [std_packed] + spaced_packed
-            union_packed = np.unique(np.concatenate(all_arrays))
             n_before = len(candidate_pairs)
-            candidate_pairs = np.empty(
-                (len(union_packed), 2), dtype=np.int32
+            candidate_pairs, candidate_diags = _merge_candidates(
+                candidate_pairs, spaced_packed, nd, candidate_diags
             )
-            candidate_pairs[:, 0] = (union_packed // nd).astype(np.int32)
-            candidate_pairs[:, 1] = (union_packed % nd).astype(np.int32)
             total_cands = len(candidate_pairs)
-            if candidate_diags is not None:
-                new_diags2 = np.zeros(total_cands, dtype=np.int32)
-                positions2 = np.searchsorted(union_packed, std_packed)
-                new_diags2[positions2] = candidate_diags[:n_before]
-                candidate_diags = new_diags2
             logger.info(
                 f"  Spaced seed union: {total_cands} total "
                 f"(was {n_before})"
             )
+
+    # Secondary indexes can find hits even when the standard index finds none.
+    if total_cands == 0:
+        return SearchResults(
+            hits=[[] for _ in range(nq)],
+            num_queries=nq, num_targets=nd,
+            num_candidates=0, num_aligned=0,
+            runtime_seconds=time.perf_counter() - start_time,
+        )
 
     # ── Merge sequences for alignment stages ─────────────────────────
     if band_width is None:
@@ -2187,6 +2163,8 @@ def search_kmer_index(
             n_before = len(merged_pairs)
             merged_pairs = merged_pairs[ug_mask]
             candidate_pairs = candidate_pairs[ug_mask]
+            if candidate_diags is not None:
+                candidate_diags = candidate_diags[ug_mask]
             n_after = len(merged_pairs)
             logger.info(
                 f"  Ungapped pre-filter: {n_before} -> {n_after} pairs "
@@ -2206,6 +2184,8 @@ def search_kmer_index(
                 model, mae, score_threshold, margin_factor,
             )
             candidate_pairs = candidate_pairs[ml_mask]
+            if candidate_diags is not None:
+                candidate_diags = candidate_diags[ml_mask]
             merged_pairs = merged_pairs[ml_mask]
             total_cands = len(candidate_pairs)
 
@@ -2239,7 +2219,7 @@ def search_kmer_index(
             ]
             _swlib.sw_set_num_threads.restype = None
             _swlib.sw_set_num_threads.argtypes = [ctypes.c_int32]
-            _swlib.sw_set_num_threads(numba.get_num_threads())
+            _swlib.sw_set_num_threads(get_num_threads())
             M = len(merged_pairs)
             # IMPORTANT: store all arrays in variables to prevent GC
             # before C function reads them (dangling pointer bug)
