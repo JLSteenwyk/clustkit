@@ -1,5 +1,7 @@
 """CLI helper tests."""
 
+import re
+
 from clustkit.clustering_mode import resolve_clustering_mode
 from clustkit.utils import (
     auto_clustering_lsh_params,
@@ -70,6 +72,11 @@ def test_coverage_defaults_are_exposed():
     assert set(COVERAGE_MODES) == {"both", "shorter"}
 
 
+def _plain_output(result):
+    # Typer adds ANSI styling within option names on GitHub Actions.
+    return re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+
+
 def test_cli_rejects_unknown_coverage_mode(tmp_path):
     from typer.testing import CliRunner
 
@@ -81,7 +88,7 @@ def test_cli_rejects_unknown_coverage_mode(tmp_path):
         app, ["-i", str(fasta), "-o", str(tmp_path / "out"), "--coverage-mode", "longest"]
     )
     assert result.exit_code != 0
-    assert "coverage-mode" in result.output
+    assert "coverage-mode" in _plain_output(result)
 
 
 def test_cli_runs_with_coverage_options(tmp_path):
@@ -139,7 +146,7 @@ def test_cli_identity_mode_option(tmp_path):
         ">b\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQA\n"
     )
     bad = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o1"), "--identity-mode", "longer"])
-    assert bad.exit_code != 0 and "identity-mode" in bad.output
+    assert bad.exit_code != 0 and "identity-mode" in _plain_output(bad)
     out = tmp_path / "o2"
     good = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(out), "-t", "0.9", "--identity-mode", "alignment"])
     assert good.exit_code == 0, good.output
@@ -223,4 +230,4 @@ def test_cli_representative_default_and_options(tmp_path):
         app, ["-i", str(fasta), "-o", str(tmp_path / "o3"), "-t", "0.9", "--representative", "shortest"]
     )
     assert result.exit_code != 0
-    assert "--representative" in result.output
+    assert "--representative" in _plain_output(result)
