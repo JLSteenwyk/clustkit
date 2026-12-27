@@ -1,36 +1,22 @@
 <p align="center">
-  <a href="https://github.com/JLSteenwyk/ClustKIT">
-    <img src="https://raw.githubusercontent.com/JLSteenwyk/ClustKIT/main/logo.png" alt="Logo" width="400">
+  <a href="https://jlsteenwyk.com/clustkit/">
+    <img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/logo.png" alt="ClustKIT" width="400">
   </a>
-  <p align="center">
-    <a href="https://jlsteenwyk.com/clustkit/">Docs</a>
-    ·
-    <a href="https://github.com/JLSteenwyk/ClustKIT/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/JLSteenwyk/ClustKIT/issues">Request Feature</a>
-  </p>
-    <p align="center">
-        <a href="https://github.com/JLSteenwyk/ClustKIT/actions" alt="Build">
-            <img src="https://img.shields.io/github/actions/workflow/status/JLSteenwyk/ClustKIT/docs.yml?branch=main">
-        </a>
-        <a href="https://github.com/JLSteenwyk/ClustKIT/graphs/contributors" alt="Contributors">
-            <img src="https://img.shields.io/github/contributors/JLSteenwyk/ClustKIT">
-        </a>
-        <a href="https://bsky.app/profile/jlsteenwyk.bsky.social" target="_blank" rel="noopener noreferrer">
-          <img src="https://img.shields.io/badge/Bluesky-0285FF?logo=bluesky&logoColor=fff">
-        </a>
-        <br />
-        <a href="https://pepy.tech/badge/clustkit">
-          <img src="https://static.pepy.tech/personalized-badge/clustkit?period=total&units=international_system&left_color=grey&right_color=blue&left_text=PyPi%20Downloads">
-        </a>
-        <a href="https://lbesson.mit-license.org/" alt="License">
-            <img src="https://img.shields.io/badge/License-MIT-blue.svg">
-        </a>
-        <br />
-        <a href="https://pypi.org/project/clustkit/" alt="PyPI - Python Version">
-            <img src="https://img.shields.io/pypi/pyversions/clustkit">
-        </a>
-    </p>
+</p>
+
+<p align="center">
+  <a href="https://jlsteenwyk.com/clustkit/">Docs</a> ·
+  <a href="https://github.com/JLSteenwyk/clustkit/issues">Report a bug or request a feature</a> ·
+  <a href="https://github.com/JLSteenwyk/clustkit/graphs/contributors">Contributors</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml"><img src="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml/badge.svg?branch=main" alt="Documentation build"></a>
+  <a href="https://pypi.org/project/clustkit/"><img src="https://img.shields.io/pypi/v/clustkit" alt="ClustKIT on PyPI"></a>
+  <a href="https://pypi.org/project/clustkit/#files"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/python.svg" alt="Tested with Python 3.10 through 3.14"></a>
+  <a href="https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://pepy.tech/projects/clustkit"><img src="https://static.pepy.tech/personalized-badge/clustkit?period=total&amp;units=international_system&amp;left_color=grey&amp;right_color=blue&amp;left_text=PyPi%20Downloads" alt="Total PyPI downloads"></a>
+  <a href="https://bsky.app/profile/jlsteenwyk.bsky.social"><img src="https://img.shields.io/badge/Bluesky-0285FF?logo=bluesky&amp;logoColor=fff" alt="Bluesky"></a>
 </p>
 
 ClustKIT is a command-line tool for protein sequence clustering. It reads FASTA or FASTQ and writes cluster assignments, representative proteins and a JSON run summary. At 70% identity and above, the indexed CPU engine verifies each member against its representative.
