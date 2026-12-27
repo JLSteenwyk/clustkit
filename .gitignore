@@ -7,6 +7,7 @@ build/
 *.so
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
 venv/
 

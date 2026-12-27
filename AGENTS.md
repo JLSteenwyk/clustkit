@@ -42,6 +42,7 @@ A result of `None` means the native library is unavailable.
 - CLI options live in `clustkit/cli.py`. Engine selection and output are in `clustkit/pipeline.py`.
 - Indexed clustering uses `clustkit/adaptive.py`, `clustkit/agreement.py`, `clustkit/links.py` and `clustkit/csrc/links.cpp`.
 - Run `python -m pytest tests/test_cli.py tests/test_protein_engine.py` for targeted checks and `python -m pytest` for the full suite. Check skipped native tests.
+- Follow the [coverage instructions](https://github.com/JLSteenwyk/clustkit/blob/main/README.md#tests-and-coverage) to build the CPU libraries and run `bash tests/run_coverage.sh`. The combined compiled and interpreted report must exceed 90% Python line coverage.
 - Edit Sphinx sources in `docs/`. Install `python -m pip install -r docs/requirements.txt` and build with `python -m sphinx -W -E -b html docs docs/_build/html`. Page summaries and generated Markdown exports live in `docs/discovery.py`.
 
 ## Evidence and citation

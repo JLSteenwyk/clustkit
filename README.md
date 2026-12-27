@@ -150,6 +150,30 @@ clustkit   Cluster sequences by identity threshold
 |---------|---------|---------|
 | cupy-cuda12x | `pip install clustkit[gpu]` | GPU-accelerated Smith-Waterman alignment |
 
+## Tests and coverage
+
+Run `python -m pytest` from a development checkout. To reproduce the
+[GitHub Actions coverage report](https://github.com/JLSteenwyk/clustkit/actions/workflows/coverage.yml)
+on Linux, use a Python 3.12 virtual environment with GCC, G++ and OpenMP.
+
+```sh
+python -m pip install -e ".[dev]"
+python -c 'from clustkit.links import library_path; assert library_path()'
+gcc -O3 -fopenmp -shared -fPIC -o clustkit/csrc/sw_align.so clustkit/csrc/sw_align.c -lm
+gcc -O3 -fopenmp -shared -fPIC -o clustkit/csrc/kmer_score.so clustkit/csrc/kmer_score.c -lm
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=4 bash tests/run_coverage.sh
+```
+
+The script runs the full suite with Numba enabled. It then repeats small
+kernel tests with `NUMBA_DISABLE_JIT=1` so coverage.py can trace their Python
+source. Each line counts once in the combined `coverage.xml` report. CI requires
+more than 90% Python line coverage.
+
+The percentage covers the Python package, including GPU dispatch. It does
+not measure native C, C++ or CUDA source lines. With the `gpu` extra and a
+CUDA device, `python -m pytest tests/test_cuda.py` compares GPU results with
+CPU results. Multi-GPU checks require two devices.
+
 ## License
 
 MIT License. See [LICENSE](https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE) for details.

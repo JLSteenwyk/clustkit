@@ -31,8 +31,9 @@ jobs:
           python -m pip install -e ".[dev]"
           python -c 'from clustkit.links import library_path; assert library_path()'
           gcc -O3 -fopenmp -shared -fPIC -o clustkit/csrc/sw_align.so clustkit/csrc/sw_align.c -lm
-      - name: Measure Python coverage
-        run: python -m pytest -q --cov=clustkit --cov-report=term --cov-report=xml:coverage.xml
+          gcc -O3 -fopenmp -shared -fPIC -o clustkit/csrc/kmer_score.so clustkit/csrc/kmer_score.c -lm
+      - name: Test compiled and interpreted kernels and require over 90% Python coverage
+        run: bash tests/run_coverage.sh
       - uses: actions/upload-artifact@v4
         with:
           name: python-coverage
