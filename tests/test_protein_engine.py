@@ -733,3 +733,25 @@ def test_star_reassignment_keeps_centers_and_gains_pair_agreement(n, weighted):
         return value
 
     assert direct_score(output) > direct_score(original)
+
+
+@needs_native
+def test_second_search_adds_novel_edges_only_once(tmp_path, monkeypatch):
+    from clustkit.adaptive import build_graph
+
+    # Cross the 48,000-residue threshold for a second search. Control which
+    # edges are proposed, then score them with the native alignment engine.
+    ds = ordered(tmp_path, [PROTEIN_ALPHABET * 5] * 481)
+    links = ProteinLinks(ds, 1)
+    primary = np.array([[0, 1], [1, 2]], dtype=np.int32)
+    secondary = np.array([[0, 1], [0, 2], [2, 3]], dtype=np.int32)
+
+    def supplement(threshold, queries, cap):
+        np.testing.assert_array_equal(queries, np.arange(481))
+        return secondary
+
+    monkeypatch.setattr(links, "candidates", lambda threshold, cap: primary)
+    monkeypatch.setattr(links, "supplement", supplement)
+    graph = build_graph(links, 0.5)
+    assert graph.nnz == 8
+    assert graph[0, 1] == graph[1, 2] == graph[0, 2] == graph[2, 3] > 0

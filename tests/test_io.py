@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from clustkit.io import (
-    NUCLEOTIDE_ALPHABET,
     PROTEIN_ALPHABET,
     encode_sequence,
     read_sequences,
@@ -59,6 +58,24 @@ class TestReadSequences:
         dataset = read_sequences(synthetic_fastq_path, "protein")
         assert dataset.num_sequences == 2
         assert dataset.ids[0] == "seq1"
+
+    def test_invalid_second_fastq_header(self, tmp_path):
+        path = tmp_path / "bad.fastq"
+        path.write_text("@first\nACDE\n+\nIIII\n>second\nAAA\n+\nIII\n")
+        with pytest.raises(ValueError, match="Expected FASTQ header"):
+            read_sequences(path, "protein")
+
+    def test_padded_matrix_can_be_rebuilt_without_losing_sequences(self, synthetic_fasta_path):
+        dataset = read_sequences(synthetic_fasta_path, "protein")
+        original = dataset.encoded_sequences
+        dataset.drop_padded_matrix()
+        assert dataset.encoded_sequences is not original
+        np.testing.assert_array_equal(dataset.encoded_sequences, original)
+        # A legacy dataset with padded storage only must keep its only copy.
+        dataset.flat_sequences = dataset.offsets = None
+        dataset.encoded_sequences = original
+        dataset.drop_padded_matrix()
+        assert dataset.encoded_sequences is original
 
     def test_sequence_lengths(self, synthetic_fasta_path):
         dataset = read_sequences(synthetic_fasta_path, "protein")

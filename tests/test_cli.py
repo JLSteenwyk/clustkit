@@ -1,7 +1,13 @@
 """CLI helper tests."""
 
+import json
 import re
 
+import pytest
+from typer.testing import CliRunner
+
+from clustkit import __version__
+from clustkit.cli import app
 from clustkit.clustering_mode import resolve_clustering_mode
 from clustkit.utils import (
     auto_clustering_lsh_params,
@@ -78,10 +84,6 @@ def _plain_output(result):
 
 
 def test_cli_rejects_unknown_coverage_mode(tmp_path):
-    from typer.testing import CliRunner
-
-    from clustkit.cli import app
-
     fasta = tmp_path / "in.fasta"
     fasta.write_text(">a\nMKTAYIAKQRQISFVKSHFSRQ\n>b\nMKTAYIAKQRQISFVKSHFSRQ\n")
     result = CliRunner().invoke(
@@ -92,12 +94,6 @@ def test_cli_rejects_unknown_coverage_mode(tmp_path):
 
 
 def test_cli_runs_with_coverage_options(tmp_path):
-    import json
-
-    from typer.testing import CliRunner
-
-    from clustkit.cli import app
-
     fasta = tmp_path / "in.fasta"
     fasta.write_text(
         ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
@@ -134,12 +130,6 @@ def test_min_coverage_default_is_threshold_aware():
 
 
 def test_cli_identity_mode_option(tmp_path):
-    import json
-
-    from typer.testing import CliRunner
-
-    from clustkit.cli import app
-
     fasta = tmp_path / "in.fasta"
     fasta.write_text(
         ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
@@ -160,10 +150,6 @@ def test_cli_identity_mode_option(tmp_path):
 
 
 def test_cli_refinement_options(tmp_path):
-    import json
-    from typer.testing import CliRunner
-    from clustkit.cli import app
-
     fasta = tmp_path / "in.fasta"
     fasta.write_text(">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQTLGQHDFSAGEGLYTHMKALRPDEDRLSPLHSVYVDQWDWERVMGDGERQFSTLKSTVEAIWAGIKATEAAVSEEFGLAPFLPDQIHFVHSQELLSRYPDLDAKGRERAIAKDLGAVFLVGIGGKLSDGHRHDVRAPDYDDWSTPSELGHAGLNGDILVWNPVLEDAFELSSMGIRVDADTLKHQLALTGDEDRLELEWHQALLRGEMPQTIGGGIGQSRLTMLLLQLPHIGQVQAGVWPAAVRESVPSLL\n>b\nMKTAYIAKQRQISFVKSHFSRQ\n")
     bad = CliRunner().invoke(app, ["-i", str(fasta), "-o", str(tmp_path / "o1"), "--refine-min-cohesion", "1.5"])
@@ -203,12 +189,6 @@ def test_cli_refinement_options(tmp_path):
 
 
 def test_cli_representative_default_and_options(tmp_path):
-    import json
-
-    from typer.testing import CliRunner
-
-    from clustkit.cli import app
-
     fasta = tmp_path / "in.fasta"
     fasta.write_text(
         ">a\nMKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQQ\n"
@@ -231,3 +211,34 @@ def test_cli_representative_default_and_options(tmp_path):
     )
     assert result.exit_code != 0
     assert "--representative" in _plain_output(result)
+
+
+def test_version_is_available_without_input_or_output():
+    result = CliRunner().invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert _plain_output(result).strip() == f"clustkit {__version__}"
+
+
+def test_missing_required_paths():
+    result = CliRunner().invoke(app, [])
+    assert result.exit_code == 1
+    assert "--input" in _plain_output(result) and "--output" in _plain_output(result)
+
+
+@pytest.mark.parametrize("option,value,diagnostic", [
+    ("--clustering-mode", "unknown", "Clustering mode"),
+    ("--refine-min-size", "0", "refine-min-size"),
+    ("--refine-min-gap", "1.1", "refine-min-gap"),
+    ("--refine-peel-cohesion", "-0.1", "refine-peel-cohesion"),
+    ("--refine-max-depth", "0", "refine-max-depth"),
+    ("--refine-remainder-mode", "invalid", "refine-remainder-mode"),
+    ("--refine-redundant-identity", "0", "refine-redundant-identity"),
+])
+def test_invalid_option_fails_before_clustering(synthetic_fasta_path, tmp_path, option, value, diagnostic):
+    dest = tmp_path / "invalid"
+    result = CliRunner().invoke(app, [
+        "-i", str(synthetic_fasta_path), "-o", str(dest), option, value
+    ])
+    assert result.exit_code == 2
+    assert diagnostic in _plain_output(result)
+    assert not dest.exists()
