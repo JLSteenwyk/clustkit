@@ -201,7 +201,7 @@ def main(
         "cpu",
         "--device",
         help="Device: 'cpu', 'auto', or GPU device ID (e.g., '0'). "
-             "'auto' benchmarks a sample to pick the fastest.",
+             "'auto' times a sample for alignment and uses the CPU for k-mer steps.",
     ),
     threads: int = typer.Option(
         1,

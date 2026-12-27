@@ -155,7 +155,7 @@ def compute_sketches(
         sketch_size: Number of minimum hashes per sketch.
         mode: "protein" or "nucleotide".
         seed: Hash seed.
-        device: "cpu" or GPU device ID (e.g., "0").
+        device: "cpu" or "auto" for CPU, or an explicit GPU ID (e.g., "0").
         flat_sequences: 1D uint8 array of concatenated sequences (compact format).
         offsets: (N,) int64 array of start positions in flat_sequences.
 
@@ -164,7 +164,7 @@ def compute_sketches(
     """
     alphabet_size = 20 if mode == "protein" else 4
 
-    if device != "cpu" and _CUPY_AVAILABLE:
+    if device not in ("cpu", "auto") and _CUPY_AVAILABLE:
         # GPU path requires padded matrix; use first device if multi-GPU
         dev_id = int(device.split(",")[0]) if "," in device else int(device)
         return _compute_sketches_gpu(

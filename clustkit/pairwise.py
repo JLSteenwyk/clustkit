@@ -1861,11 +1861,13 @@ def _compute_pairwise_alignment_multi_gpu(
         ]
         results = [f.result() for f in futures]
 
-    all_pairs = np.concatenate([r[0] for r in results if len(r[0]) > 0], axis=0)
-    all_sims = np.concatenate([r[1] for r in results if len(r[1]) > 0])
-    if len(all_pairs) == 0:
+    # A device can legitimately reject every pair in its chunk.
+    if not any(len(pairs) for pairs, _ in results):
         return np.empty((0, 2), dtype=np.int32), np.empty(0, dtype=np.float32)
-    return all_pairs, all_sims
+    return (
+        np.concatenate([pairs for pairs, _ in results]),
+        np.concatenate([sims for _, sims in results]),
+    )
 
 
 def _compute_pairwise_alignment_gpu(
@@ -2062,7 +2064,7 @@ def compute_pairwise_jaccard(
         candidate_pairs: (M, 2) int32 array of candidate pairs (i, j).
         sketches: (N, sketch_size) uint64 array of MinHash sketches.
         threshold: Minimum Jaccard similarity to keep a pair.
-        device: "cpu" or GPU device ID (e.g., "0").
+        device: "cpu" or "auto" for CPU, or an explicit GPU ID (e.g., "0").
 
     Returns:
         Tuple of:
@@ -2072,7 +2074,7 @@ def compute_pairwise_jaccard(
     if len(candidate_pairs) == 0:
         return np.empty((0, 2), dtype=np.int32), np.empty(0, dtype=np.float32)
 
-    if device != "cpu" and _CUPY_AVAILABLE:
+    if device not in ("cpu", "auto") and _CUPY_AVAILABLE:
         # Use first device if multi-GPU string (e.g. "0,1")
         dev_id = int(device.split(",")[0]) if "," in device else int(device)
         return _compute_pairwise_jaccard_gpu(

@@ -3,7 +3,6 @@
 from itertools import combinations
 
 import numpy as np
-import pytest
 
 from clustkit.io import read_sequences
 from clustkit.lsh import lsh_candidates
@@ -62,10 +61,19 @@ class TestLSHCandidates:
         pairs = lsh_candidates(sketches, num_tables=32, num_bands=4)
         # Similar sequences (seq1, seq2, seq3) should appear as candidates
         pair_set = set(tuple(p) for p in pairs)
-        # At least some within-cluster pairs should be found
-        assert len(pairs) > 0
+        assert pair_set.intersection(combinations(range(3), 2))
 
     def test_empty_input(self):
         sketches = np.empty((0, 16), dtype=np.uint64)
         pairs = lsh_candidates(sketches, num_tables=4, num_bands=2)
         assert len(pairs) == 0
+
+
+def test_sparse_bucket_deduplication_and_empty_result():
+    # 8001 rows select the sorted path without allocating a dense pair bitmap.
+    sketches = np.arange(8001, dtype=np.uint64).reshape(-1, 1)
+    assert lsh_candidates(sketches, num_tables=2, num_bands=1).shape == (0, 2)
+    sketches[[3, 7980]] = sketches[17]
+    sketches[8000] = sketches[18]
+    pairs = lsh_candidates(sketches, num_tables=3, num_bands=1)
+    assert pairs.tolist() == [[3, 17], [3, 7980], [17, 7980], [18, 8000]]

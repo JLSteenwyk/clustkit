@@ -124,7 +124,7 @@ def lsh_candidates(
         num_tables: Number of independent hash tables (L).
         num_bands: Number of sketch positions per band (b).
         seed: Base random seed for band selection.
-        device: "cpu" or GPU device ID (e.g., "0").
+        device: "cpu" or "auto" for CPU, or an explicit GPU ID (e.g., "0").
 
     Returns:
         (M, 2) int32 array of deduplicated candidate pairs (i, j) where i < j.
@@ -142,7 +142,7 @@ def lsh_candidates(
         all_band_indices[t] = rng.choice(sketch_size, size=num_bands, replace=False).astype(np.int32)
         all_seeds[t] = int(rng.randint(0, 2**31))
 
-    if device != "cpu" and _CUPY_AVAILABLE:
+    if device not in ("cpu", "auto") and _CUPY_AVAILABLE:
         # Use first device if multi-GPU string (e.g. "0,1")
         dev_id = int(device.split(",")[0]) if "," in device else int(device)
         return _lsh_candidates_gpu(
