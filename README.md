@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml"><img src="https://github.com/JLSteenwyk/clustkit/actions/workflows/docs.yml/badge.svg?branch=main" alt="Documentation build"></a>
+  <a href="https://app.codecov.io/gh/JLSteenwyk/clustkit"><img src="https://codecov.io/gh/JLSteenwyk/clustkit/branch/main/graph/badge.svg?precision=1" alt="Python test coverage on main"></a>
   <a href="https://pypi.org/project/clustkit/"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/pypi.svg" alt="ClustKIT on PyPI"></a>
   <a href="https://pypi.org/project/clustkit/#files"><img src="https://raw.githubusercontent.com/JLSteenwyk/clustkit/main/.github/badges/python-versions.svg" alt="Supported Python versions: 3.10, 3.11, 3.12, 3.13, and 3.14"></a>
   <a href="https://github.com/JLSteenwyk/clustkit/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a>
