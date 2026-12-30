@@ -166,3 +166,49 @@ def test_unknown_residue_penalty_and_sw_spans_in_either_order(tmp_path):
     np.testing.assert_array_equal(matches, [2, 2])
     for spans in (short, long, columns):
         np.testing.assert_array_equal(spans, [3, 3])
+
+
+def related_pair(rng, length, letters=21):
+    """A random protein and a copy with substitutions and gaps, shorter first."""
+    left = rng.integers(0, letters, length)
+    right = []
+    rate = rng.choice([0.05, 0.3, 0.6, 0.9])
+    for code in left:
+        draw = rng.random()
+        if draw < rate / 6:
+            right.extend(rng.integers(0, letters, rng.integers(0, 9)))
+        else:
+            right.append(rng.integers(0, letters) if draw > 1 - rate else code)
+    pair = [np.array(x or [0], dtype=np.uint8) for x in (list(left), right)]
+    return sorted(pair, key=len)
+
+
+@pytest.mark.parametrize("score_type", [np.int16, np.int32])
+@pytest.mark.parametrize("band", [0, 1, 7, 40])
+@pytest.mark.parametrize("letters", [2, 21])  # Two letters give many tied scores.
+def test_diagonal_kernel_matches_row_kernel(score_type, band, letters):
+    rng = np.random.default_rng(band + letters)
+    for length in (1, 2, 31, 50, 51, 64, 90):
+        for _ in range(3):
+            left, right = related_pair(rng, length, letters)
+            args = (left, len(left), right, len(right), band, BLOSUM62)
+            assert pw._sw_diagonal_spans(
+                *args, np.empty(0, dtype=score_type)
+            ) == pw._sw_identity_score_spans(*args)
+
+
+def test_span_kernel_selection_keeps_exact_results(monkeypatch):
+    """Scores beyond int16 and long tracebacks use a wider type or two rows."""
+    if not hasattr(pw._sw_spans, "py_func"):
+        pytest.skip("Long alignments need compiled kernels")
+    top = int(BLOSUM62.max())
+    tryptophan = np.full(3000, np.argmax(np.diag(BLOSUM62)), dtype=np.uint8)
+    args = (tryptophan, 3000, tryptophan, 3000, 10, BLOSUM62)
+    assert pw._sw_spans(*args, top) == (1, 3000 * top, 3000, 3000, 3000, 3000)
+    calls = []
+    monkeypatch.setattr(pw, "_SW_TRACE_LIMIT", 0)
+    monkeypatch.setattr(
+        pw, "_sw_identity_score_spans", lambda *values: calls.append(values) or "rows"
+    )
+    assert pw._sw_spans.py_func(*args, top) == "rows"
+    assert len(calls) == 1
