@@ -4,6 +4,12 @@
 Change log
 ==========
 
+**Unreleased**
+
+- Smith-Waterman alignment in the configurable pipeline takes about an eighth to
+  a tenth of the time when the optional ``sw_align`` library is not compiled,
+  which is the case for a normal installation. Clusters are unchanged.
+
 **0.2.0**
 
 - Added an optional C++17 and OpenMP engine for the default balanced CPU

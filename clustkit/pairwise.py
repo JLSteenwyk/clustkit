@@ -20,7 +20,7 @@ import logging
 import os
 import numpy as np
 from clustkit.substitution import BLOSUM62
-from numba import njit, prange, uint64, int32, int8, float32
+from numba import njit, prange, uint64, int32, int64, int8, float32
 from pathlib import Path as _Path
 
 try:
@@ -921,6 +921,173 @@ def _sw_identity_score_spans(seq_a, len_a, seq_b, len_b, band_width, sub_matrix)
     return identity, max_score, span_a, span_b, max_matches, max_pairs
 
 
+# The diagonal kernel works in blocks of 32 cells, so that every inner loop has
+# a length that compiles to whole SIMD vectors.
+_SW_BLOCK = 32
+_SW_TRACE_LIMIT = 1 << 26  # traceback bytes per pair (64 MiB)
+
+
+@njit(cache=True)
+def _sw_diagonal_spans(seq_a, len_a, seq_b, len_b, band_width, sub_matrix, empty):
+    """Same result as ``_sw_identity_score_spans``, computed along anti-diagonals.
+
+    The cells of one anti-diagonal (``i + j == d``) do not depend on each
+    other, so the inner loops compile to SIMD instructions. One byte per cell
+    records the winning transition, and a traceback from the best cell then
+    counts identities and aligned pairs and finds the start of the alignment.
+    Ties are broken as in the row-by-row kernel.
+
+    ``empty`` is an empty int16 or int32 array that sets the score type.
+    Scores must fit in that type.
+    """
+    typed = empty.dtype.type
+    band_width, len_a, len_b = int64(band_width), int64(len_a), int64(len_b)
+    if band_width <= 0 or max(len_a, len_b) <= 50:
+        band_width = max(len_a, len_b)
+    band_width = min(band_width, len_b)
+    block = _SW_BLOCK
+    last = len_a + len_b
+
+    # Substitution scores by residue pair. Codes from 20 are unknown residues.
+    table = np.full(21 * 21, -4, dtype=np.int32)
+    for x in range(20):
+        for y in range(20):
+            table[x * 21 + y] = sub_matrix[x, y]
+    row_code = np.empty(len_a + 1, dtype=np.int32)
+    for k in range(len_a):
+        row_code[k + 1] = min(int64(seq_a[k]), 20) * 21
+    col_code = np.empty(len_b, dtype=np.int32)  # reversed
+    for k in range(len_b):
+        col_code[k] = min(int64(seq_b[len_b - 1 - k]), 20)
+
+    # A cell is stored at its row i plus an offset that depends on d. The
+    # offsets make each array update in place: H(i, j) replaces H(i-1, j-1),
+    # E(i, j) replaces E(i-1, j) and F(i, j) replaces F(i, j-1). H has one
+    # array for even and one for odd diagonals. Cells outside the band hold
+    # H = 0 and E = F = floor.
+    floor = -30000
+    size = len_a + 2 + 2 * block
+    H = np.zeros((2, size + last // 2 + 1), dtype=empty.dtype)
+    E = np.full(size + last, floor, dtype=empty.dtype)
+    F = np.full(size, floor, dtype=empty.dtype)
+    substitution = np.empty(size, dtype=empty.dtype)
+    width = (min(len_a, band_width + 1) + block - 1) // block * block
+    trace = np.empty((last + 1, width), dtype=np.uint8)
+    zero, extend, gap_open = typed(0), typed(1), typed(11)
+    best = best_i = best_j = 0
+
+    for d in range(2, last + 1):
+        lo = max(1, d - len_b, (d - band_width + 1) // 2)
+        hi = min(len_a, d - 1, (d + band_width) // 2)
+        n = hi - lo + 1
+        if n <= 0:
+            continue
+        # Round up to whole blocks. The cells past hi are cleared below.
+        padded = (n + block - 1) // block * block
+        at_h = lo + (last - d) // 2
+        at_prev = lo + (last - d + 1) // 2
+        at_e = lo + last - d
+        current, previous = H[d & 1], H[1 - (d & 1)]
+        h = current[at_h:at_h + padded]
+        above = previous[at_prev - 1:at_prev - 1 + padded]
+        beside = previous[at_prev:at_prev + padded]
+        e = E[at_e:at_e + padded]
+        f = F[lo:lo + padded]
+        sub = substitution[:padded]
+        cells = trace[d, :padded]
+        rows = row_code[lo:lo + n]
+        cols = col_code[lo - d + len_b:lo - d + len_b + n]
+
+        for k in range(n):
+            sub[k] = table[rows[k] + cols[k]]
+        for k in range(n, padded):
+            sub[k] = -100
+        # Bits 4 and 8 record that a vertical or horizontal gap was extended.
+        for k in range(padded):
+            e_extend, e_open = typed(e[k] - extend), typed(above[k] - gap_open)
+            f_extend, f_open = typed(f[k] - extend), typed(beside[k] - gap_open)
+            cells[k] = (np.uint8(4) if e_extend >= e_open else np.uint8(0)) | (
+                np.uint8(8) if f_extend >= f_open else np.uint8(0)
+            )
+            e[k] = max(e_extend, e_open)
+            f[k] = max(f_extend, f_open)
+        # Bits 1 and 2 hold the transition: 0 none, 1 diagonal, 2 E, 3 F.
+        peak = zero
+        for k in range(padded):
+            diagonal = typed(h[k] + sub[k])
+            value = max(max(zero, diagonal), max(e[k], f[k]))
+            step = np.uint8(2) if value == e[k] else np.uint8(3)
+            step = np.uint8(1) if value == diagonal else step
+            step = np.uint8(0) if value == zero else step
+            cells[k] |= step
+            h[k] = value
+            peak = max(peak, value)
+        # A padding cell only continues a gap, so it scores less than an
+        # earlier cell. Keep the first best cell in row, then column order.
+        if peak > 0 and peak >= best:
+            k = 0
+            while h[k] != peak:
+                k += 1
+            if peak > best or lo + k < best_i:
+                best, best_i, best_j = int64(peak), lo + k, d - lo - k
+
+        current[at_h - 1] = 0
+        E[at_e - 1] = floor
+        F[lo - 1] = floor
+        current[at_h + n:at_h + n + block] = 0
+        E[at_e + n:at_e + n + block] = floor
+        F[hi + 1:hi + 1 + block] = floor
+
+    if best == 0:
+        return float32(0.0), int32(0), int32(0), int32(0), int32(0), int32(0)
+
+    i, j = best_i, best_j
+    start_i = start_j = matches = n_pairs = state = 0
+    while i > 0 and j > 0 and abs(j - i) <= band_width:
+        d = i + j
+        cell = int64(trace[d, i - max(1, d - len_b, (d - band_width + 1) // 2)])
+        if state == 0:
+            state = cell & 3
+            if state == 0:
+                break
+        if state == 1:
+            start_i, start_j = i, j
+            n_pairs += 1
+            matches += int64(seq_a[i - 1] == seq_b[j - 1])
+            i -= 1
+            j -= 1
+            state = 0
+        elif state == 2:
+            i -= 1
+            state = 2 if cell & 4 else 0
+        else:
+            j -= 1
+            state = 3 if cell & 8 else 0
+
+    identity = float32(matches) / float32(min(len_a, len_b))
+    return (
+        identity, int32(best), int32(best_i - start_i + 1), int32(best_j - start_j + 1),
+        int32(matches), int32(n_pairs),
+    )
+
+
+@njit(cache=True)
+def _sw_spans(seq_a, len_a, seq_b, len_b, band_width, sub_matrix, top_score):
+    """Choose the fastest kernel whose score type and traceback fit this pair."""
+    len_a, len_b, band = int64(len_a), int64(len_b), int64(band_width)
+    if band <= 0 or max(len_a, len_b) <= 50:
+        band = max(len_a, len_b)
+    if (len_a + len_b + 1) * (min(len_a, band + 1) + _SW_BLOCK) > _SW_TRACE_LIMIT:
+        return _sw_identity_score_spans(seq_a, len_a, seq_b, len_b, band_width, sub_matrix)
+    if min(len_a, len_b) * top_score < 32000:
+        return _sw_diagonal_spans(
+            seq_a, len_a, seq_b, len_b, band_width, sub_matrix, np.empty(0, dtype=np.int16)
+        )
+    return _sw_diagonal_spans(
+        seq_a, len_a, seq_b, len_b, band_width, sub_matrix, np.empty(0, dtype=np.int32)
+    )
+
+
 @njit(parallel=True, cache=True)
 def _batch_sw_compact_spans(pairs, flat_sequences, offsets, lengths,
                             band_width, sub_matrix):
@@ -932,6 +1099,7 @@ def _batch_sw_compact_spans(pairs, flat_sequences, offsets, lengths,
     outputs match the C kernel.
     """
     m = pairs.shape[0]
+    top_score = int64(sub_matrix.max())
     sims = np.empty(m, dtype=np.float32)
     scores = np.empty(m, dtype=np.int32)
     span_short = np.empty(m, dtype=np.int32)
@@ -959,12 +1127,12 @@ def _batch_sw_compact_spans(pairs, flat_sequences, offsets, lengths,
         seq_j = flat_sequences[offsets[j]:offsets[j] + len_j]
 
         if len_i <= len_j:
-            identity, score, span_a, span_b, n_match, n_pairs = _sw_identity_score_spans(
-                seq_i, len_i, seq_j, len_j, band_width, sub_matrix,
+            identity, score, span_a, span_b, n_match, n_pairs = _sw_spans(
+                seq_i, len_i, seq_j, len_j, band_width, sub_matrix, top_score,
             )
         else:
-            identity, score, span_a, span_b, n_match, n_pairs = _sw_identity_score_spans(
-                seq_j, len_j, seq_i, len_i, band_width, sub_matrix,
+            identity, score, span_a, span_b, n_match, n_pairs = _sw_spans(
+                seq_j, len_j, seq_i, len_i, band_width, sub_matrix, top_score,
             )
         sims[idx] = identity
         scores[idx] = score
